@@ -48,9 +48,13 @@
     margin: 0; padding: 0;
     font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
     background: var(--bg); color: var(--text);
-    height: 100%; overflow-x: hidden;
+    min-height: 100%;
+    -webkit-text-size-adjust: 100%;
   }
-  button, input, select { font-family: inherit; color: inherit; }
+  .app {
+    overflow-x: clip;
+  }
+  button, input, select { font-family: inherit; color: inherit; touch-action: manipulation; }
 
   .app {
     display: flex; flex-direction: column;
@@ -252,15 +256,27 @@
 
   /* Modal */
   .backdrop {
-    position: fixed; inset: 0; z-index: 60;
-    background: rgba(0, 0, 0, 0.45);
-    display: none; align-items: center; justify-content: center; padding: 16px;
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    inset: 0;
+    z-index: 9999;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
   }
-  .backdrop.open { display: flex; }
+  .backdrop.open { display: flex !important; }
   .modal {
-    width: 100%; max-width: 440px; background: var(--surface);
+    width: 100%; max-width: 440px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    background: var(--surface);
     border-radius: 22px; padding: 20px; box-shadow: 0 14px 40px rgba(0,0,0,0.28);
     display: flex; flex-direction: column; gap: 14px;
+    position: relative;
   }
   .modal h2 { margin: 0; font-size: 20px; font-weight: 900; }
   .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -565,11 +581,24 @@ function toast(msg) {
   window._tt = setTimeout(() => el.classList.remove("show"), 1900);
 }
 
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add("open");
+  el.style.display = "flex";
+}
+function closeModal(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove("open");
+  el.style.display = "none";
+}
+
 function askConfirm(title, body, onYes) {
   document.getElementById("cf-title").textContent = title;
   document.getElementById("cf-body").textContent = body;
   confirmCb = onYes;
-  document.getElementById("confirm-modal").classList.add("open");
+  openModal("confirm-modal");
 }
 
 function cartEntries() {
@@ -742,7 +771,7 @@ function openReceipt(s) {
   } else {
     cashInfo.style.display = "none";
   }
-  document.getElementById("receipt-modal").classList.add("open");
+  openModal("receipt-modal");
 }
 
 function renderManage() {
@@ -824,7 +853,7 @@ document.getElementById("search-input").oninput = e => {
 document.getElementById("btn-open-custom").onclick = () => {
   document.getElementById("custom-name").value = "기타";
   document.getElementById("custom-price").value = "";
-  document.getElementById("custom-modal").classList.add("open");
+  openModal("custom-modal");
   setTimeout(() => document.getElementById("custom-price").focus(), 50);
 };
 document.querySelectorAll(".custom-add-btn").forEach(b => {
@@ -839,7 +868,7 @@ document.getElementById("btn-custom-clear").onclick = () => {
   document.getElementById("custom-price").focus();
 };
 document.getElementById("btn-cancel-custom").onclick = () => {
-  document.getElementById("custom-modal").classList.remove("open");
+  closeModal("custom-modal");
 };
 document.getElementById("btn-add-custom").onclick = () => {
   const price = parseInt(document.getElementById("custom-price").value, 10);
@@ -848,7 +877,7 @@ document.getElementById("btn-add-custom").onclick = () => {
   const cid = "custom-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
   customCartItems[cid] = { id: cid, name, price, cat: "기타" };
   cart[cid] = 1;
-  document.getElementById("custom-modal").classList.remove("open");
+  closeModal("custom-modal");
   renderCart();
   toast(`${name} ${won(price)} 담겼어요`);
 };
@@ -861,15 +890,19 @@ document.getElementById("btn-clear-cart").onclick = () => {
 };
 
 document.getElementById("btn-open-pay").onclick = () => {
-  const total = cartTotal();
-  if (total <= 0) return;
-  payMethod = "카드";
-  document.querySelectorAll(".pm-btn").forEach(b => b.classList.toggle("active", b.dataset.method === "카드"));
-  document.getElementById("cash-area").style.display = "none";
-  document.getElementById("cash-input").value = "";
-  document.getElementById("modal-total").textContent = won(total);
-  updateChange();
-  document.getElementById("pay-modal").classList.add("open");
+  try {
+    const total = cartTotal();
+    if (total <= 0) { toast("먼저 상품을 담아 주세요"); return; }
+    payMethod = "카드";
+    document.querySelectorAll(".pm-btn").forEach(b => b.classList.toggle("active", b.dataset.method === "카드"));
+    document.getElementById("cash-area").style.display = "none";
+    document.getElementById("cash-input").value = "";
+    document.getElementById("modal-total").textContent = won(total);
+    updateChange();
+    openModal("pay-modal");
+  } catch (err) {
+    toast("결제창 오류: " + (err && err.message ? err.message : err));
+  }
 };
 
 document.querySelectorAll(".pm-btn").forEach(b => {
@@ -896,7 +929,7 @@ document.querySelectorAll("#cash-area .qc-btn").forEach(b => {
   };
 });
 
-document.getElementById("btn-cancel-pay").onclick = () => document.getElementById("pay-modal").classList.remove("open");
+document.getElementById("btn-cancel-pay").onclick = () => closeModal("pay-modal");
 document.getElementById("btn-confirm-pay").onclick = () => {
   const entries = cartEntries();
   if (!entries.length) { toast("장바구니가 비어 있어요"); return; }
@@ -916,7 +949,7 @@ document.getElementById("btn-confirm-pay").onclick = () => {
   sales.push(sale);
   saveSales();
   cart = {}; customCartItems = {};
-  document.getElementById("pay-modal").classList.remove("open");
+  closeModal("pay-modal");
   renderProducts(); renderCart(); renderSales();
   toast(`${payMethod} ${won(total)} 결제 완료!`);
 };
@@ -951,17 +984,17 @@ document.getElementById("btn-reset-sales").onclick = () => {
   });
 };
 
-document.getElementById("btn-close-rcp").onclick = () => document.getElementById("receipt-modal").classList.remove("open");
+document.getElementById("btn-close-rcp").onclick = () => closeModal("receipt-modal");
 document.getElementById("receipt-modal").onclick = e => {
-  if (e.target.id === "receipt-modal") document.getElementById("receipt-modal").classList.remove("open");
+  if (e.target.id === "receipt-modal") closeModal("receipt-modal");
 };
 
 document.getElementById("cf-no").onclick = () => {
-  document.getElementById("confirm-modal").classList.remove("open");
+  closeModal("confirm-modal");
   confirmCb = null;
 };
 document.getElementById("cf-yes").onclick = () => {
-  document.getElementById("confirm-modal").classList.remove("open");
+  closeModal("confirm-modal");
   if (confirmCb) { const fn = confirmCb; confirmCb = null; fn(); }
 };
 
