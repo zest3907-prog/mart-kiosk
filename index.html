@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>동네 마트 키오스크</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #eef0f4;
+    --text: #15181e;
+    --muted: #667085;
+    --border: #e3e6ec;
+    --accent: #1d63ed;
+    --accent-press: #154ec0;
+    --accent-soft: #eaf1fe;
+    --danger: #d92d20;
+    --danger-soft: #fee4e2;
+    --ok: #079455;
+    --ok-soft: #dcfae6;
+    --radius: 16px;
+    --shadow: 0 2px 10px rgba(16, 24, 40, 0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115;
+      --surface: #181b22;
+      --surface-2: #222630;
+      --text: #f3f4f6;
+      --muted: #98a2b3;
+      --border: #2a2f3b;
+      --accent: #4c8dff;
+      --accent-press: #3574e8;
+      --accent-soft: rgba(76, 141, 255, 0.16);
+      --danger: #f97066;
+      --danger-soft: rgba(249, 112, 102, 0.16);
+      --ok: #47cd89;
+      --ok-soft: rgba(71, 205, 137, 0.16);
+      --shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    background: var(--bg); color: var(--text);
+    height: 100%; overflow-x: hidden;
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+
+  .app {
+    display: flex; flex-direction: column;
+    min-height: 100vh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+  .brand span { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+  .nav-tabs { display: flex; gap: 6px; }
+  .nav-btn {
+    border: 1px solid var(--border); background: var(--surface-2);
+    border-radius: 12px; padding: 9px 14px; min-height: 40px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: transform 0.08s ease, background 0.12s ease;
+  }
+  .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .nav-btn:active { transform: scale(0.97); }
+
+  .view { display: none; flex: 1; min-height: 0; }
+  .view.active { display: flex; flex-direction: column; }
+
+  /* POS layout: stacked on phone, side-by-side on tablet/wide */
+  .pos-grid {
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 12px; flex: 1; min-width: 0;
+  }
+  @media (min-width: 760px) {
+    .pos-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+      gap: 16px; padding: 16px; align-items: start;
+    }
+    .cart-panel { position: sticky; top: 72px; }
+  }
+
+  .cat-bar {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px;
+    scrollbar-width: none; min-width: 0;
+  }
+  .cat-bar::-webkit-scrollbar { display: none; }
+  .cat-chip {
+    flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface);
+    border-radius: 999px; padding: 9px 15px; min-height: 42px;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .cat-chip.active { background: var(--text); border-color: var(--text); color: var(--surface); }
+  .cat-chip:active { transform: scale(0.96); }
+
+  .search-row { margin: 8px 0 10px; }
+  .search-input {
+    width: 100%; min-height: 44px; padding: 10px 14px;
+    border-radius: 12px; border: 1px solid var(--border);
+    background: var(--surface); font-size: 15px;
+  }
+
+  .products {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 10px;
+  }
+  @media (min-width: 760px) {
+    .products { grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); gap: 12px; }
+  }
+  .prod-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 10px;
+    text-align: left; cursor: pointer; min-height: 92px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: var(--shadow); position: relative;
+    transition: transform 0.08s ease, border-color 0.12s ease;
+  }
+  .prod-btn:active { transform: scale(0.96); border-color: var(--accent); }
+  .prod-btn.in-cart { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .prod-cat { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .prod-name { font-size: 14px; font-weight: 700; line-height: 1.28; margin: 4px 0 8px; word-break: keep-all; }
+  .prod-price { font-size: 15px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .prod-badge {
+    position: absolute; top: 8px; right: 8px;
+    min-width: 24px; height: 24px; padding: 0 7px;
+    border-radius: 999px; background: var(--accent); color: #fff;
+    font-size: 12px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  /* Cart */
+  .cart-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 16px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .cart-head { display: flex; align-items: center; justify-content: space-between; }
+  .cart-title { font-size: 17px; font-weight: 800; }
+  .btn-clear {
+    border: none; background: var(--danger-soft); color: var(--danger);
+    padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 36px;
+  }
+  .cart-list {
+    display: flex; flex-direction: column; gap: 8px;
+    max-height: 44vh; overflow-y: auto;
+  }
+  .cart-empty { text-align: center; color: var(--muted); font-size: 14px; padding: 26px 8px; }
+  .cart-item {
+    display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 10px;
+    padding: 10px 12px; border-radius: 12px; background: var(--surface-2);
+    align-items: center;
+  }
+  .ci-name { font-size: 14px; font-weight: 700; }
+  .ci-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .qty-box { display: flex; align-items: center; gap: 6px; }
+  .qty-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface);
+    font-size: 18px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .qty-val { min-width: 24px; text-align: center; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .cart-summary {
+    border-top: 1px solid var(--border); padding-top: 12px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .sum-label { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .sum-total { font-size: 28px; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .pay-btn {
+    width: 100%; min-height: 58px; border: none; border-radius: 16px;
+    background: var(--accent); color: #fff; font-size: 18px; font-weight: 800;
+    cursor: pointer; transition: transform 0.08s ease, background 0.12s ease;
+  }
+  .pay-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pay-btn:not(:disabled):active { transform: scale(0.98); background: var(--accent-press); }
+
+  /* Sales & Manage */
+  .page-wrap { max-width: 960px; width: 100%; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .stat-k { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .stat-v { font-size: 22px; font-weight: 900; margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 16px; box-shadow: var(--shadow);
+  }
+  .card h3 { margin: 0 0 12px; font-size: 16px; font-weight: 800; }
+
+  .sale-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 10px; border-bottom: 1px solid var(--border); font-size: 14px;
+    width: 100%; border-left: none; border-right: none; border-top: none;
+    background: transparent; text-align: left; cursor: pointer; border-radius: 10px;
+    transition: background 0.1s ease;
+  }
+  .sale-row:active { background: var(--surface-2); }
+  .sale-row:last-child { border-bottom: none; }
+  .sale-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .sale-amt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rcp-items {
+    border-top: 1px dashed var(--border); border-bottom: 1px dashed var(--border);
+    padding: 10px 0; display: flex; flex-direction: column; gap: 8px;
+    max-height: 45vh; overflow-y: auto;
+  }
+  .rcp-row { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+  .rcp-sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .rcp-sum { display: flex; justify-content: space-between; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .rcp-meta-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  .field {
+    min-height: 44px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface-2); font-size: 14px;
+  }
+  .btn-primary {
+    min-height: 44px; border: none; border-radius: 12px;
+    background: var(--accent); color: #fff; font-size: 14px; font-weight: 800; padding: 0 16px; cursor: pointer;
+  }
+  .btn-ghost {
+    min-height: 40px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); font-size: 13px; font-weight: 700; padding: 0 12px; cursor: pointer;
+  }
+  .btn-danger {
+    min-height: 40px; border: none; border-radius: 10px;
+    background: var(--danger-soft); color: var(--danger); font-size: 13px; font-weight: 700; padding: 0 12px; cursor: pointer;
+  }
+
+  .manage-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) 100px auto; gap: 8px;
+    align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .manage-row:last-child { border-bottom: none; }
+
+  /* Modal */
+  .backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(0, 0, 0, 0.45);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 440px; background: var(--surface);
+    border-radius: 22px; padding: 20px; box-shadow: 0 14px 40px rgba(0,0,0,0.28);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .modal h2 { margin: 0; font-size: 20px; font-weight: 900; }
+  .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pm-btn {
+    min-height: 50px; border-radius: 14px; border: 1.5px solid var(--border);
+    background: var(--surface-2); font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+  .pm-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .quick-cash { display: flex; flex-wrap: wrap; gap: 6px; }
+  .qc-btn {
+    border: 1px solid var(--border); background: var(--surface-2);
+    border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 40px;
+  }
+  .change-box {
+    background: var(--ok-soft); color: var(--ok);
+    border-radius: 14px; padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums;
+  }
+  .change-box.short { background: var(--danger-soft); color: var(--danger); }
+  .modal-actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
+    background: var(--text); color: var(--surface);
+    padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 800;
+    transition: all 0.2s ease; z-index: 80; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .prompt-link {
+    display: inline-block; text-decoration: none;
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--text);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">동네 마트 키오스크<span>시안 · 30개 상품</span></div>
+    <nav class="nav-tabs">
+      <button class="nav-btn active" data-tab="pos">계산</button>
+      <button class="nav-btn" data-tab="sales">오늘 매출</button>
+      <button class="nav-btn" data-tab="manage">상품 관리</button>
+    </nav>
+  </header>
+
+  <!-- POS VIEW -->
+  <section id="view-pos" class="view active">
+    <div class="pos-grid">
+      <div style="min-width:0;">
+        <div class="cat-bar" id="cat-bar"></div>
+        <div class="search-row">
+          <input id="search-input" class="search-input" type="search" placeholder="상품명 검색 (예: 우유, 라면, 소주)">
+        </div>
+        <div class="products" id="products-grid"></div>
+      </div>
+
+      <aside class="cart-panel">
+        <div class="cart-head">
+          <div class="cart-title">장바구니 <span id="cart-count" style="color:var(--accent);">0</span></div>
+          <button class="btn-clear" id="btn-clear-cart">비우기</button>
+        </div>
+        <div class="cart-list" id="cart-list">
+          <div class="cart-empty">왼쪽 상품을 눌러 담아 주세요</div>
+        </div>
+        <div class="cart-summary">
+          <div class="sum-label">결제 금액</div>
+          <div class="sum-total" id="cart-total">0원</div>
+        </div>
+        <button class="pay-btn" id="btn-open-pay" disabled>결제하기</button>
+      </aside>
+    </div>
+  </section>
+
+  <!-- SALES VIEW -->
+  <section id="view-sales" class="view">
+    <div class="page-wrap">
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-k">오늘 총매출</div><div class="stat-v" id="stat-total">0원</div></div>
+        <div class="stat-card"><div class="stat-k">결제 건수</div><div class="stat-v" id="stat-count">0건</div></div>
+        <div class="stat-card"><div class="stat-k">카드 / 이체</div><div class="stat-v" id="stat-card">0원</div></div>
+        <div class="stat-card"><div class="stat-k">현금</div><div class="stat-v" id="stat-cash">0원</div></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+          <h3 style="margin:0;">최근 거래 내역</h3>
+          <div style="display:flex;gap:8px;">
+            <button class="btn-danger" id="btn-reset-sales">매출 초기화</button>
+          </div>
+        </div>
+        <div id="sales-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANAGE VIEW -->
+  <section id="view-manage" class="view">
+    <div class="page-wrap">
+      <div class="card">
+        <h3>새 상품 추가</h3>
+        <div class="form-grid">
+          <input id="add-name" class="field" placeholder="상품명">
+          <input id="add-price" class="field" type="number" inputmode="numeric" placeholder="가격 (원)">
+          <select id="add-cat" class="field">
+            <option>음료</option>
+            <option>과자·빵</option>
+            <option>라면·즉석</option>
+            <option>신선·생활</option>
+            <option>주류·기타</option>
+          </select>
+          <button class="btn-primary" id="btn-add-prod">상품 추가</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+          <h3 style="margin:0;">등록 상품 (<span id="manage-count">0</span>개)</h3>
+          <button class="btn-ghost" id="btn-restore-defaults">기본 30개 복원</button>
+        </div>
+        <div id="manage-list"></div>
+      </div>
+
+      <div style="text-align:center;padding:6px 0 18px;">
+        <a class="prompt-link" href="prompt:동네 마트 키오스크에 실제 상품 목록을 바꾸고 싶어요">실제 마트 상품 목록으로 바꾸기 요청</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- PAY MODAL -->
+<div class="backdrop" id="pay-modal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>결제 진행</h2>
+      <div style="font-size:22px;font-weight:900;color:var(--accent);" id="modal-total">0원</div>
+    </div>
+    <div class="pay-methods">
+      <button class="pm-btn active" data-method="카드">카드</button>
+      <button class="pm-btn" data-method="현금">현금</button>
+      <button class="pm-btn" data-method="계좌이체">계좌이체</button>
+    </div>
+    <div id="cash-area" style="display:none;flex-direction:column;gap:10px;">
+      <input id="cash-input" class="field" type="number" inputmode="numeric" placeholder="받은 금액 입력 (원)" style="font-size:18px;font-weight:800;">
+      <div class="quick-cash">
+        <button class="qc-btn" data-cash="exact">정확히</button>
+        <button class="qc-btn" data-cash="+1000">+1,000</button>
+        <button class="qc-btn" data-cash="+5000">+5,000</button>
+        <button class="qc-btn" data-cash="+10000">+10,000</button>
+        <button class="qc-btn" data-cash="50000">50,000</button>
+      </div>
+      <div class="change-box" id="change-box">
+        <span id="change-label">거스름돈</span>
+        <span id="change-val">0원</span>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btn-cancel-pay" style="min-height:52px;font-size:15px;">취소</button>
+      <button class="btn-primary" id="btn-confirm-pay" style="min-height:52px;font-size:16px;">결제 완료</button>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="backdrop" id="receipt-modal">
+  <div class="modal" style="max-width:400px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h2>결제 상세</h2>
+      <span id="rcp-method" style="font-size:13px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);">카드</span>
+    </div>
+    <div class="rcp-meta-row"><span>결제 시각</span><span id="rcp-time">-</span></div>
+    <div class="rcp-items" id="rcp-items"></div>
+    <div class="rcp-sum"><span>합계</span><span id="rcp-total">0원</span></div>
+    <div id="rcp-cash-info" style="display:none;flex-direction:column;gap:4px;">
+      <div class="rcp-meta-row"><span>받은 금액</span><span id="rcp-paid">0원</span></div>
+      <div class="rcp-meta-row"><span>거스름돈</span><span id="rcp-change">0원</span></div>
+    </div>
+    <button class="btn-primary" id="btn-close-rcp" style="min-height:48px;width:100%;">닫기</button>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="backdrop" id="confirm-modal">
+  <div class="modal" style="max-width:360px;">
+    <h2 id="cf-title">확인</h2>
+    <div id="cf-body" style="font-size:14px;color:var(--muted);line-height:1.5;"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="cf-no" style="min-height:46px;">취소</button>
+      <button class="btn-danger" id="cf-yes" style="min-height:46px;font-size:14px;">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_PRODUCTS = [
+  { id: "p01", name: "삼다수 500ml", price: 900, cat: "음료" },
+  { id: "p02", name: "삼다수 2L", price: 1800, cat: "음료" },
+  { id: "p03", name: "코카콜라 캔 355ml", price: 1600, cat: "음료" },
+  { id: "p04", name: "칠성사이다 500ml", price: 1900, cat: "음료" },
+  { id: "p05", name: "포카리스웨트 500ml", price: 2100, cat: "음료" },
+  { id: "p06", name: "바나나맛 우유", price: 1700, cat: "음료" },
+  { id: "p07", name: "서울우유 1L", price: 3200, cat: "신선·생활" },
+  { id: "p08", name: "새우깡", price: 1700, cat: "과자·빵" },
+  { id: "p09", name: "포카칩 오리지널", price: 1800, cat: "과자·빵" },
+  { id: "p10", name: "꼬북칩 콘스프", price: 1800, cat: "과자·빵" },
+  { id: "p11", name: "초코파이 12입", price: 4800, cat: "과자·빵" },
+  { id: "p12", name: "홈런볼 초코", price: 1800, cat: "과자·빵" },
+  { id: "p13", name: "삼립 호빵 단팥", price: 1900, cat: "과자·빵" },
+  { id: "p14", name: "우유 식빵", price: 3500, cat: "과자·빵" },
+  { id: "p15", name: "신라면 멀티 5입", price: 4500, cat: "라면·즉석" },
+  { id: "p16", name: "진라면 매운맛 5입", price: 4200, cat: "라면·즉석" },
+  { id: "p17", name: "불닭볶음면 컵", price: 1800, cat: "라면·즉석" },
+  { id: "p18", name: "육개장 사발면", price: 1200, cat: "라면·즉석" },
+  { id: "p19", name: "햇반 백미 210g", price: 1900, cat: "라면·즉석" },
+  { id: "p20", name: "비비고 사골곰탕", price: 2200, cat: "라면·즉석" },
+  { id: "p21", name: "스팸 클래식 200g", price: 4900, cat: "라면·즉석" },
+  { id: "p22", name: "유정란 10구", price: 4500, cat: "신선·생활" },
+  { id: "p23", name: "국산 콩 두부", price: 2800, cat: "신선·생활" },
+  { id: "p24", name: "대파 1단", price: 2500, cat: "신선·생활" },
+  { id: "p25", name: "양파 망 1kg", price: 3000, cat: "신선·생활" },
+  { id: "p26", name: "각티슈 3입", price: 5900, cat: "신선·생활" },
+  { id: "p27", name: "주방세제 750ml", price: 4200, cat: "신선·생활" },
+  { id: "p28", name: "참이슬 후레쉬", price: 1900, cat: "주류·기타" },
+  { id: "p29", name: "카스 캔 500ml", price: 2900, cat: "주류·기타" },
+  { id: "p30", name: "종량제봉투 20L", price: 750, cat: "주류·기타" },
+  { id: "p31", name: "튜브", price: 3000, cat: "주류·기타" }
+];
+
+const K_PROD = "mart_products_v1";
+const K_SALES = "mart_sales_v1";
+const CATS = ["전체", "음료", "과자·빵", "라면·즉석", "신선·생활", "주류·기타"];
+
+const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
+
+function loadProducts() {
+  try {
+    const raw = localStorage.getItem(K_PROD);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+    }
+  } catch (e) {}
+  return DEFAULT_PRODUCTS.map(p => ({ ...p }));
+}
+function saveProducts() {
+  localStorage.setItem(K_PROD, JSON.stringify(products));
+}
+function loadSales() {
+  try {
+    const raw = localStorage.getItem(K_SALES);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return [];
+}
+function saveSales() {
+  localStorage.setItem(K_SALES, JSON.stringify(sales));
+}
+
+let products = loadProducts();
+let sales = loadSales();
+let cart = {}; // id -> qty
+let activeCat = "전체";
+let searchQuery = "";
+let payMethod = "카드";
+let confirmCb = null;
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove("show"), 1900);
+}
+
+function askConfirm(title, body, onYes) {
+  document.getElementById("cf-title").textContent = title;
+  document.getElementById("cf-body").textContent = body;
+  confirmCb = onYes;
+  document.getElementById("confirm-modal").classList.add("open");
+}
+
+function cartEntries() {
+  return Object.entries(cart)
+    .map(([id, qty]) => {
+      const p = products.find(x => x.id === id);
+      return p && qty > 0 ? { p, qty } : null;
+    })
+    .filter(Boolean);
+}
+
+function cartTotal() {
+  return cartEntries().reduce((s, e) => s + e.p.price * e.qty, 0);
+}
+
+function renderCats() {
+  const bar = document.getElementById("cat-bar");
+  bar.innerHTML = "";
+  CATS.forEach(cat => {
+    const b = document.createElement("button");
+    b.className = "cat-chip" + (activeCat === cat ? " active" : "");
+    b.textContent = cat;
+    b.onclick = () => { activeCat = cat; renderCats(); renderProducts(); };
+    bar.appendChild(b);
+  });
+}
+
+function renderProducts() {
+  const grid = document.getElementById("products-grid");
+  grid.innerHTML = "";
+  const q = searchQuery.trim().toLowerCase();
+  const list = products.filter(p => {
+    if (activeCat !== "전체" && p.cat !== activeCat) return false;
+    if (q && !p.name.toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (!list.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:32px 0;">일치하는 상품이 없어요</div>';
+    return;
+  }
+  list.forEach(p => {
+    const qty = cart[p.id] || 0;
+    const btn = document.createElement("button");
+    btn.className = "prod-btn" + (qty > 0 ? " in-cart" : "");
+    btn.innerHTML = `
+      ${qty > 0 ? `<span class="prod-badge">${qty}</span>` : ""}
+      <div>
+        <div class="prod-cat">${escapeHtml(p.cat)}</div>
+        <div class="prod-name">${escapeHtml(p.name)}</div>
+      </div>
+      <div class="prod-price">${won(p.price)}</div>
+    `;
+    btn.onclick = () => {
+      cart[p.id] = (cart[p.id] || 0) + 1;
+      renderProducts();
+      renderCart();
+    };
+    grid.appendChild(btn);
+  });
+}
+
+function renderCart() {
+  const entries = cartEntries();
+  const list = document.getElementById("cart-list");
+  const count = entries.reduce((s, e) => s + e.qty, 0);
+  document.getElementById("cart-count").textContent = count;
+  const total = cartTotal();
+  document.getElementById("cart-total").textContent = won(total);
+  document.getElementById("btn-open-pay").disabled = count === 0;
+
+  if (!entries.length) {
+    list.innerHTML = '<div class="cart-empty">왼쪽 상품을 눌러 담아 주세요</div>';
+    return;
+  }
+  list.innerHTML = "";
+  entries.forEach(({ p, qty }) => {
+    const row = document.createElement("div");
+    row.className = "cart-item";
+    row.innerHTML = `
+      <div style="min-width:0;">
+        <div class="ci-name">${escapeHtml(p.name)}</div>
+        <div class="ci-sub">${won(p.price)} × ${qty} = ${won(p.price * qty)}</div>
+      </div>
+      <div class="qty-box">
+        <button class="qty-btn" data-d="-1">−</button>
+        <span class="qty-val">${qty}</span>
+        <button class="qty-btn" data-d="1">+</button>
+      </div>
+    `;
+    row.querySelector('[data-d="-1"]').onclick = () => {
+      cart[p.id] = Math.max(0, (cart[p.id] || 0) - 1);
+      if (cart[p.id] === 0) delete cart[p.id];
+      renderProducts(); renderCart();
+    };
+    row.querySelector('[data-d="1"]').onclick = () => {
+      cart[p.id] = (cart[p.id] || 0) + 1;
+      renderProducts(); renderCart();
+    };
+    list.appendChild(row);
+  });
+}
+
+function renderSales() {
+  const total = sales.reduce((s, x) => s + x.total, 0);
+  const cash = sales.filter(x => x.method === "현금").reduce((s, x) => s + x.total, 0);
+  const other = total - cash;
+  document.getElementById("stat-total").textContent = won(total);
+  document.getElementById("stat-count").textContent = sales.length + "건";
+  document.getElementById("stat-card").textContent = won(other);
+  document.getElementById("stat-cash").textContent = won(cash);
+
+  const list = document.getElementById("sales-list");
+  if (!sales.length) {
+    list.innerHTML = '<div style="color:var(--muted);font-size:14px;padding:18px 0;text-align:center;">아직 결제 내역이 없어요</div>';
+    return;
+  }
+  list.innerHTML = "";
+  sales.slice().reverse().forEach(s => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "sale-row";
+    row.innerHTML = `
+      <div style="min-width:0;">
+        <div style="font-weight:700;">${escapeHtml(s.summary)}</div>
+        <div class="sale-meta">${escapeHtml(s.time)} · ${escapeHtml(s.method)} · 눌러서 상세 보기</div>
+      </div>
+      <div class="sale-amt">${won(s.total)}</div>
+    `;
+    row.onclick = () => openReceipt(s);
+    list.appendChild(row);
+  });
+}
+
+function openReceipt(s) {
+  document.getElementById("rcp-method").textContent = s.method || "-";
+  document.getElementById("rcp-time").textContent = s.time || "-";
+  document.getElementById("rcp-total").textContent = won(s.total);
+  const itemsEl = document.getElementById("rcp-items");
+  itemsEl.innerHTML = "";
+  if (Array.isArray(s.items) && s.items.length) {
+    s.items.forEach(it => {
+      const r = document.createElement("div");
+      r.className = "rcp-row";
+      r.innerHTML = `
+        <div style="min-width:0;">
+          <div style="font-weight:700;">${escapeHtml(it.name)}</div>
+          <div class="rcp-sub">${won(it.price)} × ${it.qty}</div>
+        </div>
+        <div style="font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;">${won(it.price * it.qty)}</div>
+      `;
+      itemsEl.appendChild(r);
+    });
+  } else {
+    itemsEl.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:6px 0;">${escapeHtml(s.summary || "상세 품목 기록이 없는 이전 거래입니다")}</div>`;
+  }
+  const cashInfo = document.getElementById("rcp-cash-info");
+  if (s.method === "현금" && typeof s.paid === "number") {
+    cashInfo.style.display = "flex";
+    document.getElementById("rcp-paid").textContent = won(s.paid);
+    document.getElementById("rcp-change").textContent = won(Math.max(0, s.paid - s.total));
+  } else {
+    cashInfo.style.display = "none";
+  }
+  document.getElementById("receipt-modal").classList.add("open");
+}
+
+function renderManage() {
+  document.getElementById("manage-count").textContent = products.length;
+  const list = document.getElementById("manage-list");
+  list.innerHTML = "";
+  products.forEach(p => {
+    const row = document.createElement("div");
+    row.className = "manage-row";
+    row.innerHTML = `
+      <input class="field" value="${escapeAttr(p.name)}" data-k="name">
+      <input class="field" type="number" inputmode="numeric" value="${p.price}" data-k="price">
+      <button class="btn-danger">삭제</button>
+    `;
+    const nameEl = row.querySelector('[data-k="name"]');
+    const priceEl = row.querySelector('[data-k="price"]');
+    nameEl.onchange = () => {
+      const v = nameEl.value.trim();
+      if (v) { p.name = v; saveProducts(); renderProducts(); renderCart(); toast("상품명 저장됨"); }
+    };
+    priceEl.onchange = () => {
+      const v = parseInt(priceEl.value, 10);
+      if (!isNaN(v) && v >= 0) { p.price = v; saveProducts(); renderProducts(); renderCart(); toast("가격 저장됨"); }
+    };
+    row.querySelector(".btn-danger").onclick = () => {
+      askConfirm("상품 삭제", `"${p.name}" 상품을 목록에서 삭제할까요?`, () => {
+        products = products.filter(x => x.id !== p.id);
+        delete cart[p.id];
+        saveProducts(); renderProducts(); renderCart(); renderManage();
+        toast("삭제됐어요");
+      });
+    };
+    list.appendChild(row);
+  });
+}
+
+function updateChange() {
+  const total = cartTotal();
+  const paid = parseInt(document.getElementById("cash-input").value, 10) || 0;
+  const diff = paid - total;
+  const box = document.getElementById("change-box");
+  const label = document.getElementById("change-label");
+  const val = document.getElementById("change-val");
+  if (diff >= 0) {
+    box.classList.remove("short");
+    label.textContent = "거스름돈";
+    val.textContent = won(diff);
+  } else {
+    box.classList.add("short");
+    label.textContent = "부족한 금액";
+    val.textContent = won(-diff);
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function escapeAttr(s) {
+  return escapeHtml(s);
+}
+
+// Nav tabs
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("view-" + btn.dataset.tab).classList.add("active");
+    if (btn.dataset.tab === "sales") renderSales();
+    if (btn.dataset.tab === "manage") renderManage();
+  };
+});
+
+document.getElementById("search-input").oninput = e => {
+  searchQuery = e.target.value;
+  renderProducts();
+};
+
+document.getElementById("btn-clear-cart").onclick = () => {
+  if (!cartEntries().length) return;
+  cart = {}; renderProducts(); renderCart();
+};
+
+document.getElementById("btn-open-pay").onclick = () => {
+  const total = cartTotal();
+  if (total <= 0) return;
+  payMethod = "카드";
+  document.querySelectorAll(".pm-btn").forEach(b => b.classList.toggle("active", b.dataset.method === "카드"));
+  document.getElementById("cash-area").style.display = "none";
+  document.getElementById("cash-input").value = "";
+  document.getElementById("modal-total").textContent = won(total);
+  updateChange();
+  document.getElementById("pay-modal").classList.add("open");
+};
+
+document.querySelectorAll(".pm-btn").forEach(b => {
+  b.onclick = () => {
+    payMethod = b.dataset.method;
+    document.querySelectorAll(".pm-btn").forEach(x => x.classList.toggle("active", x === b));
+    document.getElementById("cash-area").style.display = payMethod === "현금" ? "flex" : "none";
+    updateChange();
+  };
+});
+
+document.getElementById("cash-input").oninput = updateChange;
+document.querySelectorAll(".qc-btn").forEach(b => {
+  b.onclick = () => {
+    const inp = document.getElementById("cash-input");
+    const total = cartTotal();
+    const cur = parseInt(inp.value, 10) || 0;
+    const v = b.dataset.cash;
+    if (v === "exact") inp.value = total;
+    else if (v.startsWith("+")) inp.value = cur + parseInt(v.slice(1), 10);
+    else inp.value = parseInt(v, 10);
+    updateChange();
+  };
+});
+
+document.getElementById("btn-cancel-pay").onclick = () => document.getElementById("pay-modal").classList.remove("open");
+document.getElementById("btn-confirm-pay").onclick = () => {
+  const entries = cartEntries();
+  const total = cartTotal();
+  let paid = null;
+  if (payMethod === "현금") {
+    paid = parseInt(document.getElementById("cash-input").value, 10) || 0;
+    if (paid < total) { toast("받은 금액이 부족해요"); return; }
+  }
+  const now = new Date();
+  const timeStr = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  const first = entries[0].p.name;
+  const summary = entries.length > 1 ? `${first} 외 ${entries.length - 1}종` : `${first} × ${entries[0].qty}`;
+  const items = entries.map(({ p, qty }) => ({ name: p.name, price: p.price, qty }));
+  const sale = { time: timeStr, method: payMethod, total, summary, items };
+  if (paid !== null) { sale.paid = paid; sale.change = Math.max(0, paid - total); }
+  sales.push(sale);
+  saveSales();
+  cart = {};
+  document.getElementById("pay-modal").classList.remove("open");
+  renderProducts(); renderCart(); renderSales();
+  toast(`${payMethod} ${won(total)} 결제 완료!`);
+};
+
+document.getElementById("btn-add-prod").onclick = () => {
+  const name = document.getElementById("add-name").value.trim();
+  const price = parseInt(document.getElementById("add-price").value, 10);
+  const cat = document.getElementById("add-cat").value;
+  if (!name || isNaN(price) || price < 0) { toast("상품명과 가격을 확인해 주세요"); return; }
+  products.push({ id: "p" + Date.now(), name, price, cat });
+  saveProducts();
+  document.getElementById("add-name").value = "";
+  document.getElementById("add-price").value = "";
+  renderProducts(); renderManage();
+  toast("상품이 추가됐어요");
+};
+
+document.getElementById("btn-restore-defaults").onclick = () => {
+  askConfirm("기본 상품 복원", "현재 목록을 기본 31개 예시 상품으로 되돌릴까요?", () => {
+    products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
+    cart = {};
+    saveProducts(); renderProducts(); renderCart(); renderManage();
+    toast("기본 31개로 복원됐어요");
+  });
+};
+
+document.getElementById("btn-reset-sales").onclick = () => {
+  askConfirm("매출 초기화", "저장된 오늘 매출 내역을 모두 지울까요?", () => {
+    sales = [];
+    saveSales(); renderSales();
+    toast("매출 내역을 초기화했어요");
+  });
+};
+
+document.getElementById("btn-close-rcp").onclick = () => document.getElementById("receipt-modal").classList.remove("open");
+document.getElementById("receipt-modal").onclick = e => {
+  if (e.target.id === "receipt-modal") document.getElementById("receipt-modal").classList.remove("open");
+};
+
+document.getElementById("cf-no").onclick = () => {
+  document.getElementById("confirm-modal").classList.remove("open");
+  confirmCb = null;
+};
+document.getElementById("cf-yes").onclick = () => {
+  document.getElementById("confirm-modal").classList.remove("open");
+  if (confirmCb) { const fn = confirmCb; confirmCb = null; fn(); }
+};
+
+renderCats();
+renderProducts();
+renderCart();
+renderSales();
+renderManage();
+</script>
+</body>
+</html>
