@@ -446,14 +446,15 @@
 <div class="backdrop" id="custom-modal">
   <div class="modal" style="max-width:400px;">
     <h2>금액 직접 입력</h2>
-    <input id="custom-name" class="field" placeholder="항목명 (선택, 비우면 '직접 입력')">
+    <input id="custom-name" class="field" placeholder="항목명 (비우면 '기타')" value="기타">
     <input id="custom-price" class="field" type="number" inputmode="numeric" placeholder="금액 (원)" style="font-size:20px;font-weight:800;">
-    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
-      <button type="button" class="qc-btn custom-add-btn" data-add="500">+500</button>
-      <button type="button" class="qc-btn custom-add-btn" data-add="1000">+1천</button>
-      <button type="button" class="qc-btn custom-add-btn" data-add="5000">+5천</button>
-      <button type="button" class="qc-btn custom-add-btn" data-add="10000">+1만</button>
-      <button type="button" class="qc-btn" id="btn-custom-clear">지우기</button>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      <button type="button" class="qc-btn custom-add-btn" data-add="100" style="min-height:46px;">+100</button>
+      <button type="button" class="qc-btn custom-add-btn" data-add="500" style="min-height:46px;">+500</button>
+      <button type="button" class="qc-btn custom-add-btn" data-add="1000" style="min-height:46px;">+1천</button>
+      <button type="button" class="qc-btn custom-add-btn" data-add="5000" style="min-height:46px;">+5천</button>
+      <button type="button" class="qc-btn custom-add-btn" data-add="10000" style="min-height:46px;">+1만</button>
+      <button type="button" class="qc-btn" id="btn-custom-clear" style="min-height:46px;">지우기</button>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn-ghost" id="btn-cancel-custom" style="min-height:48px;">취소</button>
@@ -818,7 +819,7 @@ document.getElementById("search-input").oninput = e => {
 };
 
 document.getElementById("btn-open-custom").onclick = () => {
-  document.getElementById("custom-name").value = "";
+  document.getElementById("custom-name").value = "기타";
   document.getElementById("custom-price").value = "";
   document.getElementById("custom-modal").classList.add("open");
   setTimeout(() => document.getElementById("custom-price").focus(), 50);
@@ -840,14 +841,17 @@ document.getElementById("btn-cancel-custom").onclick = () => {
 document.getElementById("btn-add-custom").onclick = () => {
   const price = parseInt(document.getElementById("custom-price").value, 10);
   if (isNaN(price) || price <= 0) { toast("결제할 금액을 입력해 주세요"); return; }
-  const name = document.getElementById("custom-name").value.trim() || "직접 입력";
+  const name = document.getElementById("custom-name").value.trim() || "기타";
   const cid = "custom-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
-  customCartItems[cid] = { id: cid, name, price, cat: "직접 입력" };
+  customCartItems[cid] = { id: cid, name, price, cat: "기타" };
   cart[cid] = 1;
   document.getElementById("custom-modal").classList.remove("open");
   renderCart();
   toast(`${name} ${won(price)} 담겼어요`);
 };
+document.getElementById("custom-price").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("btn-add-custom").click();
+});
 document.getElementById("btn-clear-cart").onclick = () => {
   if (!cartEntries().length) return;
   cart = {}; customCartItems = {}; renderProducts(); renderCart();
@@ -875,12 +879,13 @@ document.querySelectorAll(".pm-btn").forEach(b => {
 });
 
 document.getElementById("cash-input").oninput = updateChange;
-document.querySelectorAll(".qc-btn").forEach(b => {
+document.querySelectorAll("#cash-area .qc-btn").forEach(b => {
   b.onclick = () => {
     const inp = document.getElementById("cash-input");
     const total = cartTotal();
     const cur = parseInt(inp.value, 10) || 0;
     const v = b.dataset.cash;
+    if (!v) return;
     if (v === "exact") inp.value = total;
     else if (v.startsWith("+")) inp.value = cur + parseInt(v.slice(1), 10);
     else inp.value = parseInt(v, 10);
