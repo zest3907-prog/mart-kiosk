@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>동네 마트 키오스크</title>
+<title>주록휴게소 마트</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <style>
   :root {
     --bg: #f5f6f8;
@@ -299,7 +302,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand">동네 마트 키오스크<span id="brand-sub">시안 · 31개 상품</span></div>
+    <div class="brand">주록휴게소 마트<span id="brand-sub">시안 · 31개 상품</span></div>
     <nav class="nav-tabs">
       <button class="nav-btn active" data-tab="pos">계산</button>
       <button class="nav-btn" data-tab="sales">오늘 매출</button>
@@ -385,7 +388,7 @@
       </div>
 
       <div style="text-align:center;padding:6px 0 18px;">
-        <a class="prompt-link" href="prompt:동네 마트 키오스크에 실제 상품 목록을 바꾸고 싶어요">실제 마트 상품 목록으로 바꾸기 요청</a>
+        <a class="prompt-link" href="prompt:주록휴게소 마트에 실제 상품 목록을 바꾸고 싶어요">실제 마트 상품 목록으로 바꾸기 요청</a>
       </div>
     </div>
   </section>
@@ -896,6 +899,7 @@ document.querySelectorAll("#cash-area .qc-btn").forEach(b => {
 document.getElementById("btn-cancel-pay").onclick = () => document.getElementById("pay-modal").classList.remove("open");
 document.getElementById("btn-confirm-pay").onclick = () => {
   const entries = cartEntries();
+  if (!entries.length) { toast("장바구니가 비어 있어요"); return; }
   const total = cartTotal();
   let paid = null;
   if (payMethod === "현금") {
@@ -933,7 +937,7 @@ document.getElementById("btn-add-prod").onclick = () => {
 document.getElementById("btn-restore-defaults").onclick = () => {
   askConfirm("기본 상품 복원", "현재 목록을 기본 31개 예시 상품으로 되돌릴까요?", () => {
     products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
-    cart = {};
+    cart = {}; customCartItems = {};
     saveProducts(); renderProducts(); renderCart(); renderManage();
     toast("기본 31개로 복원됐어요");
   });
