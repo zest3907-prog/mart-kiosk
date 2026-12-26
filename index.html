@@ -299,7 +299,7 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand">동네 마트 키오스크<span>시안 · 30개 상품</span></div>
+    <div class="brand">동네 마트 키오스크<span id="brand-sub">시안 · 31개 상품</span></div>
     <nav class="nav-tabs">
       <button class="nav-btn active" data-tab="pos">계산</button>
       <button class="nav-btn" data-tab="sales">오늘 매출</button>
@@ -312,8 +312,9 @@
     <div class="pos-grid">
       <div style="min-width:0;">
         <div class="cat-bar" id="cat-bar"></div>
-        <div class="search-row">
-          <input id="search-input" class="search-input" type="search" placeholder="상품명 검색 (예: 우유, 라면, 소주)">
+        <div class="search-row" style="display:flex;gap:8px;align-items:stretch;">
+          <input id="search-input" class="search-input" type="search" placeholder="상품명 검색 (예: 우유, 라면, 소주)" style="flex:1;min-width:0;">
+          <button type="button" id="btn-open-custom" style="flex:0 0 auto;min-height:46px;padding:0 14px;border-radius:12px;border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer;">+ 금액 직접 입력</button>
         </div>
         <div class="products" id="products-grid"></div>
       </div>
@@ -378,7 +379,7 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
           <h3 style="margin:0;">등록 상품 (<span id="manage-count">0</span>개)</h3>
-          <button class="btn-ghost" id="btn-restore-defaults">기본 30개 복원</button>
+          <button class="btn-ghost" id="btn-restore-defaults">기본 31개 복원</button>
         </div>
         <div id="manage-list"></div>
       </div>
@@ -438,6 +439,26 @@
       <div class="rcp-meta-row"><span>거스름돈</span><span id="rcp-change">0원</span></div>
     </div>
     <button class="btn-primary" id="btn-close-rcp" style="min-height:48px;width:100%;">닫기</button>
+  </div>
+</div>
+
+<!-- CUSTOM AMOUNT MODAL -->
+<div class="backdrop" id="custom-modal">
+  <div class="modal" style="max-width:400px;">
+    <h2>금액 직접 입력</h2>
+    <input id="custom-name" class="field" placeholder="항목명 (선택, 비우면 '직접 입력')">
+    <input id="custom-price" class="field" type="number" inputmode="numeric" placeholder="금액 (원)" style="font-size:20px;font-weight:800;">
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">
+      <button type="button" class="qc-btn custom-add-btn" data-add="500">+500</button>
+      <button type="button" class="qc-btn custom-add-btn" data-add="1000">+1천</button>
+      <button type="button" class="qc-btn custom-add-btn" data-add="5000">+5천</button>
+      <button type="button" class="qc-btn custom-add-btn" data-add="10000">+1만</button>
+      <button type="button" class="qc-btn" id="btn-custom-clear">지우기</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="btn-cancel-custom" style="min-height:48px;">취소</button>
+      <button type="button" class="btn-primary" id="btn-add-custom" style="min-height:48px;">장바구니 담기</button>
+    </div>
   </div>
 </div>
 
@@ -526,6 +547,7 @@ function saveSales() {
 let products = loadProducts();
 let sales = loadSales();
 let cart = {}; // id -> qty
+let customCartItems = {}; // custom id -> { id, name, price, cat }
 let activeCat = "전체";
 let searchQuery = "";
 let payMethod = "카드";
@@ -549,7 +571,7 @@ function askConfirm(title, body, onYes) {
 function cartEntries() {
   return Object.entries(cart)
     .map(([id, qty]) => {
-      const p = products.find(x => x.id === id);
+      const p = products.find(x => x.id === id) || customCartItems[id];
       return p && qty > 0 ? { p, qty } : null;
     })
     .filter(Boolean);
@@ -571,7 +593,13 @@ function renderCats() {
   });
 }
 
+function updateBrandCount() {
+  const el = document.getElementById("brand-sub");
+  if (el) el.textContent = `시안 · ${products.length}개 상품`;
+}
+
 function renderProducts() {
+  updateBrandCount();
   const grid = document.getElementById("products-grid");
   grid.innerHTML = "";
   const q = searchQuery.trim().toLowerCase();
@@ -635,7 +663,10 @@ function renderCart() {
     `;
     row.querySelector('[data-d="-1"]').onclick = () => {
       cart[p.id] = Math.max(0, (cart[p.id] || 0) - 1);
-      if (cart[p.id] === 0) delete cart[p.id];
+      if (cart[p.id] === 0) {
+        delete cart[p.id];
+        delete customCartItems[p.id];
+      }
       renderProducts(); renderCart();
     };
     row.querySelector('[data-d="1"]').onclick = () => {
@@ -786,9 +817,40 @@ document.getElementById("search-input").oninput = e => {
   renderProducts();
 };
 
+document.getElementById("btn-open-custom").onclick = () => {
+  document.getElementById("custom-name").value = "";
+  document.getElementById("custom-price").value = "";
+  document.getElementById("custom-modal").classList.add("open");
+  setTimeout(() => document.getElementById("custom-price").focus(), 50);
+};
+document.querySelectorAll(".custom-add-btn").forEach(b => {
+  b.onclick = () => {
+    const inp = document.getElementById("custom-price");
+    const cur = parseInt(inp.value, 10) || 0;
+    inp.value = cur + parseInt(b.dataset.add, 10);
+  };
+});
+document.getElementById("btn-custom-clear").onclick = () => {
+  document.getElementById("custom-price").value = "";
+  document.getElementById("custom-price").focus();
+};
+document.getElementById("btn-cancel-custom").onclick = () => {
+  document.getElementById("custom-modal").classList.remove("open");
+};
+document.getElementById("btn-add-custom").onclick = () => {
+  const price = parseInt(document.getElementById("custom-price").value, 10);
+  if (isNaN(price) || price <= 0) { toast("결제할 금액을 입력해 주세요"); return; }
+  const name = document.getElementById("custom-name").value.trim() || "직접 입력";
+  const cid = "custom-" + Date.now() + "-" + Math.floor(Math.random() * 1000);
+  customCartItems[cid] = { id: cid, name, price, cat: "직접 입력" };
+  cart[cid] = 1;
+  document.getElementById("custom-modal").classList.remove("open");
+  renderCart();
+  toast(`${name} ${won(price)} 담겼어요`);
+};
 document.getElementById("btn-clear-cart").onclick = () => {
   if (!cartEntries().length) return;
-  cart = {}; renderProducts(); renderCart();
+  cart = {}; customCartItems = {}; renderProducts(); renderCart();
 };
 
 document.getElementById("btn-open-pay").onclick = () => {
@@ -844,7 +906,7 @@ document.getElementById("btn-confirm-pay").onclick = () => {
   if (paid !== null) { sale.paid = paid; sale.change = Math.max(0, paid - total); }
   sales.push(sale);
   saveSales();
-  cart = {};
+  cart = {}; customCartItems = {};
   document.getElementById("pay-modal").classList.remove("open");
   renderProducts(); renderCart(); renderSales();
   toast(`${payMethod} ${won(total)} 결제 완료!`);
