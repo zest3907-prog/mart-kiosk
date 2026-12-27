@@ -588,7 +588,8 @@
           <div id="kis-tcp-status" style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4;"></div>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <a class="kis-link-btn primary" href="https://zest3907-prog.github.io/mart-kiosk/app/jurok-mart-kiosk.apk" download="jurok-mart-kiosk.apk" style="font-size:13px;">SM-T500 앱 APK 다운로드 (3.1MB)</a>
-            <span style="font-size:12px;color:var(--muted);">v1.0.0 · Android 8+ · 출처 미상 앱 허용 후 설치</span>
+            <button type="button" class="kis-link-btn" id="btn-pos-exit" style="font-size:13px;color:var(--danger);border-color:rgba(220,38,38,.35);background:#fef2f2;">POS 모드 종료하기</button>
+            <span style="font-size:12px;color:var(--muted);">v1.0.1 · Android 8+ · 출처 미상 앱 허용 후 설치</span>
           </div>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px;cursor:pointer;">
@@ -757,6 +758,20 @@
     <div class="modal-actions">
       <button class="btn-ghost" id="cf-no" style="min-height:46px;">취소</button>
       <button class="btn-danger" id="cf-yes" style="min-height:46px;font-size:14px;">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- POS EXIT MODAL -->
+<div class="backdrop" id="pos-exit-modal">
+  <div class="modal" style="max-width:360px;">
+    <h2>POS 모드를 종료할까요?</h2>
+    <div style="font-size:14px;color:var(--muted);line-height:1.5;">
+      실수 종료를 막기 위해 <strong id="pos-exit-sec" style="color:var(--danger);">5초</strong> 뒤 종료 버튼이 활성화됩니다.
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-ghost" id="btn-pos-exit-cancel" style="min-height:48px;">취소</button>
+      <button type="button" class="btn-danger" id="btn-pos-exit-confirm" disabled style="min-height:48px;opacity:0.55;cursor:not-allowed;">5초 후 종료 가능</button>
     </div>
   </div>
 </div>
@@ -1934,6 +1949,62 @@ if (colsSel) {
     saveUiPrefs(uiPrefs);
     applyUiPrefs(uiPrefs);
     toast(uiPrefs.cols === "auto" ? "자동 배열로 바꿨어요" : `${uiPrefs.cols}열 배열로 바꿨어요`);
+  };
+}
+
+let posExitTimer = null;
+function stopPosExitTimer() {
+  if (posExitTimer) {
+    clearInterval(posExitTimer);
+    posExitTimer = null;
+  }
+}
+const btnPosExit = document.getElementById("btn-pos-exit");
+const btnPosExitCancel = document.getElementById("btn-pos-exit-cancel");
+const btnPosExitConfirm = document.getElementById("btn-pos-exit-confirm");
+const posExitSec = document.getElementById("pos-exit-sec");
+if (btnPosExit && btnPosExitCancel && btnPosExitConfirm && posExitSec) {
+  btnPosExit.onclick = () => {
+    stopPosExitTimer();
+    let left = 5;
+    posExitSec.textContent = `${left}초`;
+    btnPosExitConfirm.disabled = true;
+    btnPosExitConfirm.style.opacity = "0.55";
+    btnPosExitConfirm.style.cursor = "not-allowed";
+    btnPosExitConfirm.textContent = `${left}초 후 종료 가능`;
+    openModal("pos-exit-modal");
+    posExitTimer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        stopPosExitTimer();
+        posExitSec.textContent = "지금";
+        btnPosExitConfirm.disabled = false;
+        btnPosExitConfirm.style.opacity = "1";
+        btnPosExitConfirm.style.cursor = "pointer";
+        btnPosExitConfirm.textContent = "지금 종료";
+      } else {
+        posExitSec.textContent = `${left}초`;
+        btnPosExitConfirm.textContent = `${left}초 후 종료 가능`;
+      }
+    }, 1000);
+  };
+  btnPosExitCancel.onclick = () => {
+    stopPosExitTimer();
+    closeModal("pos-exit-modal");
+  };
+  btnPosExitConfirm.onclick = () => {
+    if (btnPosExitConfirm.disabled) return;
+    stopPosExitTimer();
+    closeModal("pos-exit-modal");
+    if (window.KisBridge && typeof window.KisBridge.exitApp === "function") {
+      try {
+        window.KisBridge.exitApp();
+      } catch (err) {
+        toast("종료 오류: " + (err && err.message ? err.message : err));
+      }
+    } else {
+      toast("앱(APK) v1.0.1 이상에서만 종료할 수 있어요");
+    }
   };
 }
 
