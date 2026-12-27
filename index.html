@@ -74,6 +74,7 @@
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
     flex-wrap: wrap;
   }
+  .topbar-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
   .brand span { font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 6px; }
   .nav-tabs { display: flex; gap: 6px; }
@@ -395,20 +396,21 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand">주록휴게소 마트<span id="brand-sub">시안 · 31개 상품</span></div>
-    <div class="top-actions">
-      <nav class="nav-tabs">
-        <button class="nav-btn active" data-tab="pos">계산</button>
-        <button class="nav-btn" data-tab="sales">오늘 매출</button>
-        <button class="nav-btn" data-tab="manage">상품 관리</button>
-        <button class="nav-btn" data-tab="device">기기 관리</button>
-      </nav>
+    <div class="topbar-left">
+      <div class="brand">주록휴게소 마트<span id="brand-sub">시안 · 31개 상품</span></div>
       <div class="tool-group">
+        <a class="tool-btn" id="btn-open-web" href="https://zest3907-prog.github.io/mart-kiosk/" style="text-decoration:none;display:inline-flex;align-items:center;">웹 버전</a>
         <button type="button" class="tool-btn" id="btn-update-page">업데이트</button>
         <button type="button" class="tool-btn" id="btn-add-home">홈 추가</button>
         <button type="button" class="tool-btn" id="btn-fullscreen">전체화면</button>
       </div>
     </div>
+    <nav class="nav-tabs">
+      <button class="nav-btn active" data-tab="pos">계산</button>
+      <button class="nav-btn" data-tab="sales">오늘 매출</button>
+      <button class="nav-btn" data-tab="manage">상품 관리</button>
+      <button class="nav-btn" data-tab="device">기기 관리</button>
+    </nav>
   </header>
 
   <!-- POS VIEW -->
@@ -1662,6 +1664,11 @@ async function triggerAddHome() {
 
 document.addEventListener("fullscreenchange", updateFsButtons);
 document.addEventListener("webkitfullscreenchange", updateFsButtons);
+
+const btnOpenWeb = document.getElementById("btn-open-web");
+if (btnOpenWeb && location.hostname.endsWith("github.io")) {
+  btnOpenWeb.style.display = "none";
+}
 
 document.getElementById("btn-update-page").onclick = () => {
   toast("최신 버전으로 업데이트 중...");
