@@ -342,6 +342,7 @@
         <button class="nav-btn" data-tab="sales">오늘 매출</button>
         <button class="nav-btn" data-tab="manage">상품 관리</button>
       </nav>
+      <button type="button" class="tool-btn" id="btn-update-page">업데이트</button>
       <button type="button" class="tool-btn" id="btn-add-home">홈 추가</button>
       <button type="button" class="tool-btn" id="btn-fullscreen">전체화면</button>
     </div>
@@ -1368,6 +1369,17 @@ async function triggerAddHome() {
 
 document.addEventListener("fullscreenchange", updateFsButtons);
 document.addEventListener("webkitfullscreenchange", updateFsButtons);
+
+document.getElementById("btn-update-page").onclick = () => {
+  toast("최신 버전으로 업데이트 중...");
+  try {
+    const u = new URL(location.href);
+    u.searchParams.set("v", String(Date.now()));
+    location.replace(u.toString());
+  } catch (_) {
+    location.reload();
+  }
+};
 
 document.getElementById("btn-fullscreen").onclick = toggleFullscreen;
 document.getElementById("btn-fullscreen-manage").onclick = toggleFullscreen;
