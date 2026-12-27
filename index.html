@@ -589,7 +589,16 @@
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <a class="kis-link-btn primary" href="https://zest3907-prog.github.io/mart-kiosk/app/jurok-mart-kiosk.apk" download="jurok-mart-kiosk.apk" style="font-size:13px;">SM-T500 앱 APK 다운로드 (3.1MB)</a>
             <button type="button" class="kis-link-btn" id="btn-pos-exit" style="font-size:13px;color:var(--danger);border-color:rgba(220,38,38,.35);background:#fef2f2;">POS 모드 종료하기</button>
-            <span style="font-size:12px;color:var(--muted);">v1.0.1 · Android 8+ · 출처 미상 앱 허용 후 설치</span>
+            <span style="font-size:12px;color:var(--muted);">v1.0.1 · Android 8+ · 출처 미상 앱 허용 후 설치 · 다음 버전부터 덮어쓰기 업데이트 지원</span>
+          </div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <strong style="font-size:13px;width:100%;">💾 데이터 백업 · 복원 (상품·매출·설정)</strong>
+            <button type="button" class="btn-ghost" id="btn-backup-export" style="min-height:40px;font-size:13px;font-weight:700;">전체 백업 저장 (JSON)</button>
+            <label class="btn-ghost" style="min-height:40px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;cursor:pointer;">
+              백업 불러와 복원
+              <input type="file" id="input-backup-import" accept=".json,application/json" style="display:none;">
+            </label>
+            <span style="font-size:12px;color:var(--muted);">앱 재설치 전 백업 → 설치 후 복원하면 그대로 유지됩니다.</span>
           </div>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px;cursor:pointer;">
@@ -2005,6 +2014,73 @@ if (btnPosExit && btnPosExitCancel && btnPosExitConfirm && posExitSec) {
     } else {
       toast("앱(APK) v1.0.1 이상에서만 종료할 수 있어요");
     }
+  };
+}
+
+const btnBackupExport = document.getElementById("btn-backup-export");
+const inputBackupImport = document.getElementById("input-backup-import");
+if (btnBackupExport) {
+  btnBackupExport.onclick = () => {
+    try {
+      const data = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k) data[k] = localStorage.getItem(k);
+      }
+      const payload = {
+        app: "jurok-mart-kiosk",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        keys: data,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `jurok-mart-backup-${todayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 300);
+      toast(`백업 저장 완료 (${Object.keys(data).length}개 항목)`);
+    } catch (err) {
+      toast("백업 오류: " + (err && err.message ? err.message : err));
+    }
+  };
+}
+if (inputBackupImport) {
+  inputBackupImport.onchange = (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    inputBackupImport.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "{}"));
+        const keysObj = parsed && parsed.keys && typeof parsed.keys === "object" ? parsed.keys : null;
+        if (!keysObj || !Object.keys(keysObj).length) {
+          toast("올바른 백업 파일이 아니에요");
+          return;
+        }
+        const cnt = Object.keys(keysObj).length;
+        askConfirm(
+          "백업 데이터 복원",
+          `${file.name} (${cnt}개 항목)으로 현재 상품·매출·설정을 덮어쓸까요?`,
+          () => {
+            Object.entries(keysObj).forEach(([k, v]) => {
+              if (typeof v === "string") localStorage.setItem(k, v);
+            });
+            toast("복원 완료! 화면을 새로 고칩니다.");
+            setTimeout(() => location.reload(), 450);
+          }
+        );
+      } catch (err) {
+        toast("복원 오류: " + (err && err.message ? err.message : err));
+      }
+    };
+    reader.readAsText(file, "utf-8");
   };
 }
 
