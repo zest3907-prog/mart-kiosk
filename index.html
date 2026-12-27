@@ -254,10 +254,57 @@
   }
 
   .manage-row {
-    display: grid; grid-template-columns: minmax(0, 1fr) 100px auto; gap: 8px;
+    display: grid; grid-template-columns: auto minmax(0, 1fr) 94px auto; gap: 6px;
     align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border);
   }
   .manage-row:last-child { border-bottom: none; }
+  .move-box { display: flex; flex-direction: column; gap: 3px; }
+  .move-btn {
+    width: 30px; height: 22px; padding: 0; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    font-size: 11px; font-weight: 800; line-height: 1; cursor: pointer;
+    color: var(--text);
+  }
+  .move-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* 계산 탭 글자 크기 & 버튼 열 수 설정 */
+  body[data-font="large"] .cat-btn { font-size: 16px; }
+  body[data-font="large"] .prod-btn { min-height: 108px; padding: 14px 12px; }
+  body[data-font="large"] .prod-cat { font-size: 13px; }
+  body[data-font="large"] .prod-name { font-size: 18px; line-height: 1.28; }
+  body[data-font="large"] .prod-price { font-size: 19px; }
+  body[data-font="large"] .ci-name { font-size: 17px; }
+  body[data-font="large"] .ci-sub { font-size: 14px; }
+  body[data-font="large"] .qty-val { font-size: 18px; }
+  body[data-font="large"] .sum-label { font-size: 17px; }
+  body[data-font="large"] .sum-total { font-size: 32px; }
+  body[data-font="large"] .pay-btn { font-size: 20px; min-height: 62px; }
+
+  body[data-font="xlarge"] .cat-btn { font-size: 18px; padding: 0 16px; }
+  body[data-font="xlarge"] .prod-btn { min-height: 124px; padding: 16px 14px; }
+  body[data-font="xlarge"] .prod-cat { font-size: 14px; }
+  body[data-font="xlarge"] .prod-name { font-size: 21px; line-height: 1.26; }
+  body[data-font="xlarge"] .prod-price { font-size: 22px; }
+  body[data-font="xlarge"] .ci-name { font-size: 19px; }
+  body[data-font="xlarge"] .ci-sub { font-size: 15px; }
+  body[data-font="xlarge"] .qty-val { font-size: 20px; }
+  body[data-font="xlarge"] .sum-label { font-size: 19px; }
+  body[data-font="xlarge"] .sum-total { font-size: 36px; }
+  body[data-font="xlarge"] .pay-btn { font-size: 22px; min-height: 66px; }
+
+  body[data-cols="2"] .products { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  body[data-cols="3"] .products { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+  body[data-cols="4"] .products { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  body[data-cols="5"] .products { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+
+  .kis-install-links { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .kis-link-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 40px; padding: 0 12px; border-radius: 10px;
+    font-size: 13px; font-weight: 800; text-decoration: none;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  }
+  .kis-link-btn.primary { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
 
   /* Modal */
   .backdrop {
@@ -427,6 +474,29 @@
 
       <div class="card" id="display-settings-card">
         <h3 style="margin:0 0 8px;">🖥️ 화면 · 홈 화면 바로가기 설정</h3>
+        <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div>
+            <label for="calc-font-scale" style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">계산 탭 글자 크기</label>
+            <select id="calc-font-scale" class="field" style="width:100%;">
+              <option value="normal">보통</option>
+              <option value="large" selected>크게 (기본)</option>
+              <option value="xlarge">아주 크게</option>
+            </select>
+          </div>
+          <div>
+            <label for="calc-grid-cols" style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">상품 버튼 배열 (열 수)</label>
+            <select id="calc-grid-cols" class="field" style="width:100%;">
+              <option value="auto" selected>자동</option>
+              <option value="2">2열 (큰 버튼)</option>
+              <option value="3">3열</option>
+              <option value="4">4열</option>
+              <option value="5">5열</option>
+            </select>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px;">
+          위 <strong>등록 상품</strong> 목록의 ▲/▼ 버튼으로 상품 버튼 순서도 바로 바꿀 수 있어요.
+        </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px;cursor:pointer;">
           <input type="checkbox" id="auto-fullscreen" style="width:18px;height:18px;">
           키오스크 첫 터치 시 자동 전체화면
@@ -442,9 +512,13 @@
 
       <div class="card" id="kis-settings-card">
         <h3 style="margin:0 0 8px;">💳 카드리더기 관리 (KIS-2200 · KIS-ANDAGT)</h3>
-        <div style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px;">
+        <div style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:10px;">
           단말기 정보·연동 설정을 관리하고 테스트 승인/취소를 바로 호출할 수 있어요. (모든 설정은 이 기기에만 저장돼요.)<br>
           일반 브라우저에서는 승인 결과를 자동으로 돌려받지 못하므로, 단말기에서 승인 확인 후 <strong>결제 완료</strong>를 눌러 매출에 기록하세요.
+        </div>
+        <div class="kis-install-links">
+          <a class="kis-link-btn primary" href="https://drive.google.com/file/d/1i9wSB5QGnerl98jr2Myr0DITQWIsdN-N/view" target="_blank" rel="noopener">KIS-ANDAGT APK 다운로드</a>
+          <a class="kis-link-btn" href="https://kisdevice.gitbook.io/web/kis-agent/android-agent/installation/kis-andagt" target="_blank" rel="noopener">공식 설치 가이드 보기</a>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px;cursor:pointer;">
           <input type="checkbox" id="kis-enabled" style="width:18px;height:18px;">
@@ -919,14 +993,30 @@ function renderManage() {
   document.getElementById("manage-count").textContent = products.length;
   const list = document.getElementById("manage-list");
   list.innerHTML = "";
-  products.forEach(p => {
+  products.forEach((p, idx) => {
     const row = document.createElement("div");
     row.className = "manage-row";
     row.innerHTML = `
+      <div class="move-box">
+        <button type="button" class="move-btn" data-dir="-1" ${idx === 0 ? "disabled" : ""} aria-label="위로 이동">▲</button>
+        <button type="button" class="move-btn" data-dir="1" ${idx === products.length - 1 ? "disabled" : ""} aria-label="아래로 이동">▼</button>
+      </div>
       <input class="field" value="${escapeAttr(p.name)}" data-k="name">
       <input class="field" type="number" inputmode="numeric" value="${p.price}" data-k="price">
       <button class="btn-danger">삭제</button>
     `;
+    row.querySelectorAll(".move-btn").forEach(btn => {
+      btn.onclick = () => {
+        const dir = parseInt(btn.dataset.dir, 10);
+        const to = idx + dir;
+        if (to < 0 || to >= products.length) return;
+        const tmp = products[idx];
+        products[idx] = products[to];
+        products[to] = tmp;
+        saveProducts(); renderProducts(); renderManage();
+        toast("상품 버튼 순서를 바꿨어요");
+      };
+    });
     const nameEl = row.querySelector('[data-k="name"]');
     const priceEl = row.querySelector('[data-k="price"]');
     nameEl.onchange = () => {
@@ -1466,6 +1556,51 @@ document.addEventListener("pointerdown", () => {
     Promise.resolve(req.call(el)).then(updateFsButtons).catch(() => {});
   }
 }, { passive: true });
+
+// 계산 탭 글자 크기 & 버튼 배열(열 수) 설정
+const UI_PREFS_KEY = "jurok_kiosk_ui_prefs_v1";
+function loadUiPrefs() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(UI_PREFS_KEY) || "{}");
+    return {
+      font: ["normal", "large", "xlarge"].includes(parsed.font) ? parsed.font : "large",
+      cols: ["auto", "2", "3", "4", "5"].includes(String(parsed.cols)) ? String(parsed.cols) : "auto"
+    };
+  } catch {
+    return { font: "large", cols: "auto" };
+  }
+}
+function applyUiPrefs(prefs) {
+  document.body.setAttribute("data-font", prefs.font);
+  document.body.setAttribute("data-cols", prefs.cols);
+  const fEl = document.getElementById("calc-font-scale");
+  const cEl = document.getElementById("calc-grid-cols");
+  if (fEl) fEl.value = prefs.font;
+  if (cEl) cEl.value = prefs.cols;
+}
+function saveUiPrefs(prefs) {
+  localStorage.setItem(UI_PREFS_KEY, JSON.stringify(prefs));
+}
+let uiPrefs = loadUiPrefs();
+applyUiPrefs(uiPrefs);
+const fontSel = document.getElementById("calc-font-scale");
+const colsSel = document.getElementById("calc-grid-cols");
+if (fontSel) {
+  fontSel.onchange = () => {
+    uiPrefs.font = fontSel.value;
+    saveUiPrefs(uiPrefs);
+    applyUiPrefs(uiPrefs);
+    toast("글자 크기를 바꿨어요");
+  };
+}
+if (colsSel) {
+  colsSel.onchange = () => {
+    uiPrefs.cols = colsSel.value;
+    saveUiPrefs(uiPrefs);
+    applyUiPrefs(uiPrefs);
+    toast(uiPrefs.cols === "auto" ? "자동 배열로 바꿨어요" : `${uiPrefs.cols}열 배열로 바꿨어요`);
+  };
+}
 
 renderCats();
 renderProducts();
