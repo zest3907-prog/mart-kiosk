@@ -668,7 +668,7 @@
     <div id="cash-area" style="display:none;flex-direction:column;gap:10px;">
       <input id="cash-input" class="field" type="number" inputmode="numeric" placeholder="받은 금액 (비워두면 딱 맞게 처리)" style="font-size:18px;font-weight:800;">
       <div class="quick-cash">
-        <button class="qc-btn" data-cash="exact">정확히</button>
+        <button class="qc-btn" data-cash="clear">지우기</button>
         <button class="qc-btn" data-cash="+1000">+1,000</button>
         <button class="qc-btn" data-cash="+5000">+5,000</button>
         <button class="qc-btn" data-cash="+10000">+10,000</button>
@@ -681,7 +681,7 @@
     </div>
     <div class="modal-actions">
       <button class="btn-ghost" id="btn-cancel-pay" style="min-height:52px;font-size:15px;">취소</button>
-      <button class="btn-primary" id="btn-confirm-pay" style="min-height:52px;font-size:16px;">결제 완료</button>
+      <button class="btn-primary" id="btn-confirm-pay" style="min-height:52px;font-size:16px;">결제하기</button>
     </div>
   </div>
 </div>
@@ -1641,6 +1641,7 @@ document.getElementById("btn-open-pay").onclick = () => {
     document.getElementById("cash-area").style.display = "none";
     document.getElementById("cash-input").value = "";
     document.getElementById("modal-total").textContent = won(total);
+    document.getElementById("btn-confirm-pay").textContent = "결제하기";
     updateChange();
     updateKisArea();
     openModal("pay-modal");
@@ -1654,6 +1655,7 @@ document.querySelectorAll(".pm-btn").forEach(b => {
     payMethod = b.dataset.method;
     document.querySelectorAll(".pm-btn").forEach(x => x.classList.toggle("active", x === b));
     document.getElementById("cash-area").style.display = payMethod === "현금" ? "flex" : "none";
+    document.getElementById("btn-confirm-pay").textContent = payMethod === "카드" ? "결제하기" : "결제 완료";
     updateChange();
     updateKisArea();
   };
@@ -1667,7 +1669,7 @@ document.querySelectorAll("#cash-area .qc-btn").forEach(b => {
     const cur = parseInt(inp.value, 10) || 0;
     const v = b.dataset.cash;
     if (!v) return;
-    if (v === "exact") inp.value = total;
+    if (v === "clear") inp.value = "";
     else if (v.startsWith("+")) inp.value = cur + parseInt(v.slice(1), 10);
     else inp.value = parseInt(v, 10);
     updateChange();
