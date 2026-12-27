@@ -666,7 +666,7 @@
       <div id="kis-area-note" style="font-size:12px;color:var(--muted);line-height:1.4;">단말기에서 승인 완료를 확인한 뒤 아래 <strong>결제 완료</strong>를 눌러 매출에 기록하세요.</div>
     </div>
     <div id="cash-area" style="display:none;flex-direction:column;gap:10px;">
-      <input id="cash-input" class="field" type="number" inputmode="numeric" placeholder="받은 금액 입력 (원)" style="font-size:18px;font-weight:800;">
+      <input id="cash-input" class="field" type="number" inputmode="numeric" placeholder="받은 금액 (비워두면 딱 맞게 처리)" style="font-size:18px;font-weight:800;">
       <div class="quick-cash">
         <button class="qc-btn" data-cash="exact">정확히</button>
         <button class="qc-btn" data-cash="+1000">+1,000</button>
@@ -1250,11 +1250,18 @@ function renderManage() {
 
 function updateChange() {
   const total = cartTotal();
-  const paid = parseInt(document.getElementById("cash-input").value, 10) || 0;
-  const diff = paid - total;
+  const rawCash = document.getElementById("cash-input").value.trim();
   const box = document.getElementById("change-box");
   const label = document.getElementById("change-label");
   const val = document.getElementById("change-val");
+  if (rawCash === "") {
+    box.classList.remove("short");
+    label.textContent = "거스름돈 (비워두면 정확히 수령)";
+    val.textContent = "0원";
+    return;
+  }
+  const paid = parseInt(rawCash, 10) || 0;
+  const diff = paid - total;
   if (diff >= 0) {
     box.classList.remove("short");
     label.textContent = "거스름돈";
@@ -1674,7 +1681,8 @@ document.getElementById("btn-confirm-pay").onclick = () => {
   const total = cartTotal();
   let paid = null;
   if (payMethod === "현금") {
-    paid = parseInt(document.getElementById("cash-input").value, 10) || 0;
+    const rawCash = document.getElementById("cash-input").value.trim();
+    paid = rawCash === "" ? total : (parseInt(rawCash, 10) || 0);
     if (paid < total) { toast("받은 금액이 부족해요"); return; }
   }
   const now = new Date();
