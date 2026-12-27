@@ -408,8 +408,7 @@
       <div class="tool-group">
         <a class="tool-btn" id="btn-open-web" href="https://zest3907-prog.github.io/mart-kiosk/" style="text-decoration:none;display:inline-flex;align-items:center;">웹 버전</a>
         <button type="button" class="tool-btn" id="btn-update-page">업데이트</button>
-        <button type="button" class="tool-btn" id="btn-add-home">홈 추가</button>
-        <button type="button" class="tool-btn" id="btn-fullscreen">전체화면</button>
+        <button type="button" class="tool-btn" id="btn-pos-exit" style="color:var(--danger);border-color:rgba(220,38,38,.35);background:#fef2f2;">종료하기</button>
       </div>
     </div>
     <nav class="nav-tabs">
@@ -588,7 +587,6 @@
           <div id="kis-tcp-status" style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4;"></div>
           <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <a class="kis-link-btn primary" href="https://zest3907-prog.github.io/mart-kiosk/app/jurok-mart-kiosk.apk" download="jurok-mart-kiosk.apk" style="font-size:13px;">SM-T500 앱 APK 다운로드 (3.1MB)</a>
-            <button type="button" class="kis-link-btn" id="btn-pos-exit" style="font-size:13px;color:var(--danger);border-color:rgba(220,38,38,.35);background:#fef2f2;">POS 모드 종료하기</button>
             <span style="font-size:12px;color:var(--muted);">v1.0.1 · Android 8+ · 출처 미상 앱 허용 후 설치 · 다음 버전부터 덮어쓰기 업데이트 지원</span>
           </div>
           <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -1886,10 +1884,14 @@ document.getElementById("btn-update-page").onclick = () => {
   }
 };
 
-document.getElementById("btn-fullscreen").onclick = toggleFullscreen;
-document.getElementById("btn-fullscreen-manage").onclick = toggleFullscreen;
-document.getElementById("btn-add-home").onclick = triggerAddHome;
-document.getElementById("btn-add-home-manage").onclick = triggerAddHome;
+const btnFsTop = document.getElementById("btn-fullscreen");
+if (btnFsTop) btnFsTop.onclick = toggleFullscreen;
+const btnFsMg = document.getElementById("btn-fullscreen-manage");
+if (btnFsMg) btnFsMg.onclick = toggleFullscreen;
+const btnHomeTop = document.getElementById("btn-add-home");
+if (btnHomeTop) btnHomeTop.onclick = triggerAddHome;
+const btnHomeMg = document.getElementById("btn-add-home-manage");
+if (btnHomeMg) btnHomeMg.onclick = triggerAddHome;
 document.getElementById("btn-close-home").onclick = () => closeModal("home-modal");
 document.getElementById("home-modal").onclick = e => {
   if (e.target.id === "home-modal") closeModal("home-modal");
