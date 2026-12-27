@@ -407,7 +407,7 @@
     </div>
     <nav class="nav-tabs">
       <button class="nav-btn active" data-tab="pos">계산</button>
-      <button class="nav-btn" data-tab="sales">오늘 매출</button>
+      <button class="nav-btn" data-tab="sales">매출</button>
       <button class="nav-btn" data-tab="manage">상품 관리</button>
       <button class="nav-btn" data-tab="device">기기 관리</button>
     </nav>
@@ -445,17 +445,28 @@
   <!-- SALES VIEW -->
   <section id="view-sales" class="view">
     <div class="page-wrap">
+      <div class="card" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" id="sales-filter-bar">
+          <button type="button" class="nav-btn active" data-range="today">오늘</button>
+          <button type="button" class="nav-btn" data-range="7d">7일</button>
+          <button type="button" class="nav-btn" data-range="30d">30일</button>
+          <button type="button" class="nav-btn" data-range="90d">3개월</button>
+          <input type="date" id="sales-date-filter" class="field" style="min-height:40px;padding:6px 10px;">
+        </div>
+        <div style="font-size:12px;color:var(--muted);font-weight:600;">최근 3개월(92일) 자동 보관</div>
+      </div>
       <div class="stats-grid">
-        <div class="stat-card"><div class="stat-k">오늘 총매출</div><div class="stat-v" id="stat-total">0원</div></div>
+        <div class="stat-card"><div class="stat-k" id="stat-total-label">오늘 총매출</div><div class="stat-v" id="stat-total">0원</div></div>
         <div class="stat-card"><div class="stat-k">결제 건수</div><div class="stat-v" id="stat-count">0건</div></div>
         <div class="stat-card"><div class="stat-k">카드 / 이체</div><div class="stat-v" id="stat-card">0원</div></div>
         <div class="stat-card"><div class="stat-k">현금</div><div class="stat-v" id="stat-cash">0원</div></div>
       </div>
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-          <h3 style="margin:0;">최근 거래 내역</h3>
-          <div style="display:flex;gap:8px;">
-            <button class="btn-danger" id="btn-reset-sales">매출 초기화</button>
+          <h3 style="margin:0;">거래 내역</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-primary" id="btn-export-sales" style="min-height:40px;padding:8px 14px;">엑셀 저장 (.csv)</button>
+            <button type="button" class="btn-danger" id="btn-reset-sales">전체 초기화</button>
           </div>
         </div>
         <div id="sales-list"></div>
@@ -789,17 +800,42 @@ function loadProducts() {
 function saveProducts() {
   localStorage.setItem(K_PROD, JSON.stringify(products));
 }
+const SALES_KEEP_DAYS = 92;
+function todayISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function dateKeyToISO(key) {
+  if (key && /^\d{6}$/.test(key)) {
+    return `20${key.slice(0,2)}-${key.slice(2,4)}-${key.slice(4,6)}`;
+  }
+  return "";
+}
+function pruneSales(arr) {
+  const cutoff = Date.now() - SALES_KEEP_DAYS * 86400000;
+  return arr.filter(x => {
+    const t = typeof x.ts === "number" ? x.ts : (x.dateISO ? Date.parse(x.dateISO + "T12:00:00") : Date.now());
+    return !isNaN(t) ? t >= cutoff : true;
+  });
+}
+function normalizeSaleRecord(s) {
+  if (!s || typeof s !== "object") return s;
+  const iso = s.dateISO || dateKeyToISO(s.dateKey) || todayISO();
+  const ts = typeof s.ts === "number" ? s.ts : (Date.parse(iso + "T" + (s.time || "12:00") + ":00") || Date.now());
+  return { ...s, dateISO: iso, ts };
+}
 function loadSales() {
   try {
     const raw = localStorage.getItem(K_SALES);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed)) return pruneSales(parsed.map(normalizeSaleRecord));
     }
   } catch (e) {}
   return [];
 }
 function saveSales() {
+  sales = pruneSales(sales);
   localStorage.setItem(K_SALES, JSON.stringify(sales));
 }
 
@@ -949,30 +985,66 @@ function renderCart() {
   });
 }
 
+let activeSalesRange = "today";
+let activeSalesDate = "";
+
+function getFilteredSales() {
+  const tISO = todayISO();
+  const now = Date.now();
+  const out = [];
+  sales.forEach((s, origIdx) => {
+    const iso = s.dateISO || dateKeyToISO(s.dateKey) || tISO;
+    let keep = false;
+    if (activeSalesDate) {
+      keep = (iso === activeSalesDate);
+    } else if (activeSalesRange === "today") {
+      keep = (iso === tISO);
+    } else if (activeSalesRange === "7d") {
+      keep = ((s.ts || now) >= now - 7 * 86400000);
+    } else if (activeSalesRange === "30d") {
+      keep = ((s.ts || now) >= now - 30 * 86400000);
+    } else {
+      keep = true; // 90d (auto-pruned at 92d)
+    }
+    if (keep) out.push({ s, origIdx, iso });
+  });
+  return out;
+}
+
+function getSalesRangeLabel() {
+  if (activeSalesDate) return activeSalesDate;
+  if (activeSalesRange === "today") return "오늘";
+  if (activeSalesRange === "7d") return "최근 7일";
+  if (activeSalesRange === "30d") return "최근 30일";
+  return "최근 3개월";
+}
+
 function renderSales() {
-  const total = sales.reduce((s, x) => s + x.total, 0);
-  const cash = sales.filter(x => x.method === "현금").reduce((s, x) => s + x.total, 0);
+  const filtered = getFilteredSales();
+  const total = filtered.reduce((acc, x) => acc + (Number(x.s.total) || 0), 0);
+  const cash = filtered.filter(x => x.s.method === "현금").reduce((acc, x) => acc + (Number(x.s.total) || 0), 0);
   const other = total - cash;
+  const lbl = document.getElementById("stat-total-label");
+  if (lbl) lbl.textContent = getSalesRangeLabel() + " 총매출";
   document.getElementById("stat-total").textContent = won(total);
-  document.getElementById("stat-count").textContent = sales.length + "건";
+  document.getElementById("stat-count").textContent = filtered.length + "건";
   document.getElementById("stat-card").textContent = won(other);
   document.getElementById("stat-cash").textContent = won(cash);
 
   const list = document.getElementById("sales-list");
-  if (!sales.length) {
-    list.innerHTML = '<div style="color:var(--muted);font-size:14px;padding:18px 0;text-align:center;">아직 결제 내역이 없어요</div>';
+  if (!filtered.length) {
+    list.innerHTML = `<div style="color:var(--muted);font-size:14px;padding:18px 0;text-align:center;">${escapeHtml(getSalesRangeLabel())} 결제 내역이 없어요</div>`;
     return;
   }
   list.innerHTML = "";
-  sales.slice().reverse().forEach((s, revIdx) => {
-    const origIdx = sales.length - 1 - revIdx;
+  filtered.slice().reverse().forEach(({ s, origIdx, iso }) => {
     const row = document.createElement("button");
     row.type = "button";
     row.className = "sale-row";
     row.innerHTML = `
       <div style="min-width:0;">
         <div style="font-weight:700;">${escapeHtml(s.summary)}</div>
-        <div class="sale-meta">${escapeHtml(s.time)} · ${escapeHtml(s.method)} · 눌러서 상세 보기</div>
+        <div class="sale-meta">${escapeHtml(iso)} ${escapeHtml(s.time)} · ${escapeHtml(s.method)} · 눌러서 상세 보기</div>
       </div>
       <div class="sale-amt">${won(s.total)}</div>
     `;
@@ -980,6 +1052,67 @@ function renderSales() {
     list.appendChild(row);
   });
 }
+
+document.querySelectorAll("#sales-filter-bar [data-range]").forEach(btn => {
+  btn.onclick = () => {
+    activeSalesRange = btn.dataset.range;
+    activeSalesDate = "";
+    const dEl = document.getElementById("sales-date-filter");
+    if (dEl) dEl.value = "";
+    document.querySelectorAll("#sales-filter-bar [data-range]").forEach(b => b.classList.toggle("active", b === btn));
+    renderSales();
+  };
+});
+const salesDateInput = document.getElementById("sales-date-filter");
+if (salesDateInput) {
+  salesDateInput.onchange = () => {
+    activeSalesDate = salesDateInput.value || "";
+    document.querySelectorAll("#sales-filter-bar [data-range]").forEach(b => b.classList.toggle("active", !activeSalesDate && b.dataset.range === activeSalesRange));
+    renderSales();
+  };
+}
+
+function csvCell(v) {
+  const s = String(v == null ? "" : v);
+  if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+document.getElementById("btn-export-sales").onclick = () => {
+  const filtered = getFilteredSales();
+  if (!filtered.length) {
+    toast("내보낼 매출 내역이 없어요");
+    return;
+  }
+  const header = ["날짜", "시간", "결제수단", "요약", "품목상세", "결제금액(원)", "받은금액(원)", "거스름돈(원)"];
+  const rows = [header.map(csvCell).join(",")];
+  filtered.slice().reverse().forEach(({ s, iso }) => {
+    const detail = Array.isArray(s.items)
+      ? s.items.map(it => `${it.name}×${it.qty}(${it.price})`).join(" / ")
+      : "";
+    rows.push([
+      iso,
+      s.time || "",
+      s.method || "",
+      s.summary || "",
+      detail,
+      Math.round(Number(s.total) || 0),
+      s.paid != null ? Math.round(Number(s.paid)) : "",
+      s.change != null ? Math.round(Number(s.change)) : ""
+    ].map(csvCell).join(","));
+  });
+  const csv = "\uFEFF" + rows.join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const tag = activeSalesDate || activeSalesRange;
+  a.href = url;
+  a.download = `주록휴게소마트_매출_${tag}_${todayISO()}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast(`엑셀 파일(${filtered.length}건)을 저장했어요`);
+};
 
 let activeReceiptIdx = -1;
 let activeReceiptSale = null;
@@ -1513,7 +1646,7 @@ document.getElementById("btn-confirm-pay").onclick = () => {
   const first = entries[0].p.name;
   const summary = entries.length > 1 ? `${first} 외 ${entries.length - 1}종` : `${first} × ${entries[0].qty}`;
   const items = entries.map(({ p, qty }) => ({ name: p.name, price: p.price, qty }));
-  const sale = { time: timeStr, dateKey: todayYYMMDD(), method: payMethod, total, summary, items };
+  const sale = { time: timeStr, dateKey: todayYYMMDD(), dateISO: todayISO(), ts: now.getTime(), method: payMethod, total, summary, items };
   if (paid !== null) { sale.paid = paid; sale.change = Math.max(0, paid - total); }
   sales.push(sale);
   saveSales();
@@ -1546,10 +1679,10 @@ document.getElementById("btn-restore-defaults").onclick = () => {
 };
 
 document.getElementById("btn-reset-sales").onclick = () => {
-  askConfirm("매출 초기화", "저장된 오늘 매출 내역을 모두 지울까요?", () => {
+  askConfirm("전체 매출 초기화", "보관 중인 3개월 매출 내역을 모두 지울까요? (먼저 엑셀 저장을 권장해요)", () => {
     sales = [];
     saveSales(); renderSales();
-    toast("매출 내역을 초기화했어요");
+    toast("전체 매출 내역을 초기화했어요");
   });
 };
 
