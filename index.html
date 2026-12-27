@@ -403,6 +403,34 @@
         <div id="manage-list"></div>
       </div>
 
+      <div class="card" id="kis-settings-card">
+        <h3 style="margin:0 0 8px;">💳 KIS-ANDAGT 카드단말기 연동 (IntentURL)</h3>
+        <div style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px;">
+          안드로이드 태블릿에 <strong>KIS-ANDAGT</strong> 앱을 설치하면 결제창에서 금액을 단말기로 바로 보낼 수 있어요.<br>
+          일반 브라우저에서는 승인 결과를 자동으로 돌려받지 못하므로, 단말기에서 승인 확인 후 <strong>결제 완료</strong>를 눌러 매출에 기록하세요.
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px;cursor:pointer;">
+          <input type="checkbox" id="kis-enabled" style="width:18px;height:18px;">
+          결제창에 KIS 단말기 호출 버튼 표시
+        </label>
+        <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:8px;">
+          <input id="kis-catid" class="field" placeholder="단말기 번호 (inCatId)">
+          <select id="kis-mode" class="field">
+            <option value="Y">개발계 (테스트·실결제 X)</option>
+            <option value="N">운영계 (실결제 주의)</option>
+          </select>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin:10px 0 8px;cursor:pointer;">
+          <input type="checkbox" id="kis-vat-auto" checked style="width:16px;height:16px;">
+          부가세 자동 계산 (총액 ÷ 11 반올림)
+        </label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button class="btn-primary" id="btn-save-kis" type="button">설정 저장</button>
+          <button class="btn-ghost" id="btn-test-kis" type="button">1,000원 테스트 호출</button>
+        </div>
+        <div id="kis-preview" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#f4f6f8;font-size:11px;color:#475569;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"></div>
+      </div>
+
       <div style="text-align:center;padding:6px 0 18px;">
         <a class="prompt-link" href="prompt:주록휴게소 마트에 실제 상품 목록을 바꾸고 싶어요">실제 마트 상품 목록으로 바꾸기 요청</a>
       </div>
@@ -421,6 +449,10 @@
       <button class="pm-btn active" data-method="카드">카드</button>
       <button class="pm-btn" data-method="현금">현금</button>
       <button class="pm-btn" data-method="계좌이체">계좌이체</button>
+    </div>
+    <div id="kis-area" style="display:none;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:var(--accent-soft);">
+      <button type="button" class="btn-primary" id="btn-call-kis" style="min-height:48px;width:100%;font-size:15px;">KIS-ANDAGT로 카드결제 요청</button>
+      <div id="kis-area-note" style="font-size:12px;color:var(--muted);line-height:1.4;">단말기에서 승인 완료를 확인한 뒤 아래 <strong>결제 완료</strong>를 눌러 매출에 기록하세요.</div>
     </div>
     <div id="cash-area" style="display:none;flex-direction:column;gap:10px;">
       <input id="cash-input" class="field" type="number" inputmode="numeric" placeholder="받은 금액 입력 (원)" style="font-size:18px;font-weight:800;">
@@ -889,6 +921,104 @@ document.getElementById("btn-clear-cart").onclick = () => {
   cart = {}; customCartItems = {}; renderProducts(); renderCart();
 };
 
+// --- KIS-ANDAGT IntentURL integration (Android only) ---
+const KIS_KEY = "jurok_kis_cfg_v1";
+let kisCfg = { enabled: false, catId: "", testMode: "Y", vatAuto: true };
+try {
+  const savedKis = JSON.parse(localStorage.getItem(KIS_KEY) || "null");
+  if (savedKis && typeof savedKis === "object") kisCfg = { ...kisCfg, ...savedKis };
+} catch (_) {}
+
+function saveKisCfg() {
+  try { localStorage.setItem(KIS_KEY, JSON.stringify(kisCfg)); } catch (_) {}
+}
+
+function buildKisIntentUrl(totalAmt) {
+  const amt = Math.max(0, Math.round(Number(totalAmt) || 0));
+  const vat = kisCfg.vatAuto ? Math.round(amt / 11) : 0;
+  const params = new URLSearchParams({
+    inTestMode: kisCfg.testMode === "N" ? "N" : "Y",
+    inTranCode: "D1",
+    inResultType: "0",
+    inTotAmt: String(amt),
+    inVatAmt: String(vat),
+    inSvcAmt: "0",
+    inInstallment: "00"
+  });
+  if (kisCfg.catId && kisCfg.catId.trim()) {
+    params.set("inCatId", kisCfg.catId.trim());
+  }
+  return `intent://start?${params.toString()}#Intent;scheme=kisagent;action=kr.co.kisvan.andagent.inapp;package=kr.co.kisvan.andagent;end`;
+}
+
+function renderKisSettings() {
+  const elEn = document.getElementById("kis-enabled");
+  const elCat = document.getElementById("kis-catid");
+  const elMode = document.getElementById("kis-mode");
+  const elVat = document.getElementById("kis-vat-auto");
+  const elPrev = document.getElementById("kis-preview");
+  if (!elEn || !elPrev) return;
+  elEn.checked = !!kisCfg.enabled;
+  elCat.value = kisCfg.catId || "";
+  elMode.value = kisCfg.testMode === "N" ? "N" : "Y";
+  elVat.checked = kisCfg.vatAuto !== false;
+  elPrev.textContent = "미리보기(1,000원): " + buildKisIntentUrl(1000);
+}
+
+function updateKisArea() {
+  const area = document.getElementById("kis-area");
+  const note = document.getElementById("kis-area-note");
+  if (!area) return;
+  const show = payMethod === "카드" && !!kisCfg.enabled;
+  area.style.display = show ? "flex" : "none";
+  if (show && note) {
+    const modeLabel = kisCfg.testMode === "N" ? "운영계(실결제)" : "개발계(테스트)";
+    const catLabel = kisCfg.catId && kisCfg.catId.trim() ? kisCfg.catId.trim() : "미입력";
+    note.innerHTML = `${modeLabel} · 단말기 ${catLabel} — 단말기 승인 확인 후 아래 <strong>결제 완료</strong>를 눌러 매출에 기록하세요.`;
+  }
+}
+
+function launchKisIntent(totalAmt) {
+  const url = buildKisIntentUrl(totalAmt);
+  try {
+    const a = document.createElement("a");
+    a.href = url;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast("KIS-ANDAGT 호출을 시도했어요 (미설치 시 반응 없음)");
+  } catch (err) {
+    toast("KIS 호출 오류: " + (err && err.message ? err.message : err));
+  }
+}
+
+document.getElementById("btn-save-kis").onclick = () => {
+  kisCfg = {
+    enabled: document.getElementById("kis-enabled").checked,
+    catId: document.getElementById("kis-catid").value.trim(),
+    testMode: document.getElementById("kis-mode").value === "N" ? "N" : "Y",
+    vatAuto: document.getElementById("kis-vat-auto").checked
+  };
+  saveKisCfg();
+  renderKisSettings();
+  updateKisArea();
+  toast("KIS 단말기 설정을 저장했어요");
+};
+
+document.getElementById("btn-test-kis").onclick = () => {
+  kisCfg.catId = document.getElementById("kis-catid").value.trim();
+  kisCfg.testMode = document.getElementById("kis-mode").value === "N" ? "N" : "Y";
+  kisCfg.vatAuto = document.getElementById("kis-vat-auto").checked;
+  renderKisSettings();
+  launchKisIntent(1000);
+};
+
+document.getElementById("btn-call-kis").onclick = () => {
+  const total = cartTotal();
+  if (total <= 0) { toast("장바구니가 비어 있어요"); return; }
+  launchKisIntent(total);
+};
+
 document.getElementById("btn-open-pay").onclick = () => {
   try {
     const total = cartTotal();
@@ -899,6 +1029,7 @@ document.getElementById("btn-open-pay").onclick = () => {
     document.getElementById("cash-input").value = "";
     document.getElementById("modal-total").textContent = won(total);
     updateChange();
+    updateKisArea();
     openModal("pay-modal");
   } catch (err) {
     toast("결제창 오류: " + (err && err.message ? err.message : err));
@@ -911,6 +1042,7 @@ document.querySelectorAll(".pm-btn").forEach(b => {
     document.querySelectorAll(".pm-btn").forEach(x => x.classList.toggle("active", x === b));
     document.getElementById("cash-area").style.display = payMethod === "현금" ? "flex" : "none";
     updateChange();
+    updateKisArea();
   };
 });
 
@@ -1003,6 +1135,7 @@ renderProducts();
 renderCart();
 renderSales();
 renderManage();
+renderKisSettings();
 </script>
 </body>
 </html>
