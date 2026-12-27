@@ -84,6 +84,13 @@
     font-size: 14px; font-weight: 700; cursor: pointer;
     transition: transform 0.08s ease, background 0.12s ease;
   }
+  .range-btn {
+    border: 1px solid var(--border); background: var(--surface-2);
+    border-radius: 12px; padding: 9px 14px; min-height: 40px;
+    font-size: 14px; font-weight: 700; cursor: pointer; color: var(--text);
+    transition: transform 0.08s ease, background 0.12s ease;
+  }
+  .range-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
   .nav-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   .nav-btn:active { transform: scale(0.97); }
 
@@ -447,10 +454,10 @@
     <div class="page-wrap">
       <div class="card" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;" id="sales-filter-bar">
-          <button type="button" class="nav-btn active" data-range="today">오늘</button>
-          <button type="button" class="nav-btn" data-range="7d">7일</button>
-          <button type="button" class="nav-btn" data-range="30d">30일</button>
-          <button type="button" class="nav-btn" data-range="90d">3개월</button>
+          <button type="button" class="range-btn active" data-range="today">오늘</button>
+          <button type="button" class="range-btn" data-range="7d">7일</button>
+          <button type="button" class="range-btn" data-range="30d">30일</button>
+          <button type="button" class="range-btn" data-range="90d">3개월</button>
           <input type="date" id="sales-date-filter" class="field" style="min-height:40px;padding:6px 10px;">
         </div>
         <div style="font-size:12px;color:var(--muted);font-weight:600;">최근 3개월(92일) 자동 보관</div>
@@ -1239,12 +1246,13 @@ function escapeAttr(s) {
 }
 
 // Nav tabs
-document.querySelectorAll(".nav-btn").forEach(btn => {
+document.querySelectorAll(".nav-tabs .nav-btn").forEach(btn => {
   btn.onclick = () => {
-    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".nav-tabs .nav-btn").forEach(b => b.classList.remove("active"));
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     btn.classList.add("active");
-    document.getElementById("view-" + btn.dataset.tab).classList.add("active");
+    const target = document.getElementById("view-" + btn.dataset.tab);
+    if (target) target.classList.add("active");
     if (btn.dataset.tab === "sales") renderSales();
     if (btn.dataset.tab === "device") renderKisSettings();
     if (btn.dataset.tab === "manage") renderManage();
