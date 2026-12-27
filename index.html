@@ -280,17 +280,29 @@
   body[data-font="large"] .sum-total { font-size: 32px; }
   body[data-font="large"] .pay-btn { font-size: 20px; min-height: 62px; }
 
-  body[data-font="xlarge"] .cat-btn { font-size: 18px; padding: 0 16px; }
-  body[data-font="xlarge"] .prod-btn { min-height: 124px; padding: 16px 14px; }
-  body[data-font="xlarge"] .prod-cat { font-size: 14px; }
-  body[data-font="xlarge"] .prod-name { font-size: 21px; line-height: 1.26; }
-  body[data-font="xlarge"] .prod-price { font-size: 22px; }
-  body[data-font="xlarge"] .ci-name { font-size: 19px; }
-  body[data-font="xlarge"] .ci-sub { font-size: 15px; }
-  body[data-font="xlarge"] .qty-val { font-size: 20px; }
-  body[data-font="xlarge"] .sum-label { font-size: 19px; }
-  body[data-font="xlarge"] .sum-total { font-size: 36px; }
-  body[data-font="xlarge"] .pay-btn { font-size: 22px; min-height: 66px; }
+  body[data-font="xlarge"] .cat-btn { font-size: 19px; padding: 0 18px; min-height: 48px; }
+  body[data-font="xlarge"] .prod-btn { min-height: 132px; padding: 16px 14px; }
+  body[data-font="xlarge"] .prod-cat { font-size: 15px; }
+  body[data-font="xlarge"] .prod-name { font-size: 22px; line-height: 1.26; }
+  body[data-font="xlarge"] .prod-price { font-size: 24px; }
+  body[data-font="xlarge"] .ci-name { font-size: 20px; }
+  body[data-font="xlarge"] .ci-sub { font-size: 16px; }
+  body[data-font="xlarge"] .qty-val { font-size: 21px; }
+  body[data-font="xlarge"] .sum-label { font-size: 20px; }
+  body[data-font="xlarge"] .sum-total { font-size: 38px; }
+  body[data-font="xlarge"] .pay-btn { font-size: 23px; min-height: 68px; }
+
+  body[data-font="xxlarge"] .cat-btn { font-size: 21px; padding: 0 20px; min-height: 52px; }
+  body[data-font="xxlarge"] .prod-btn { min-height: 148px; padding: 18px 16px; }
+  body[data-font="xxlarge"] .prod-cat { font-size: 16px; }
+  body[data-font="xxlarge"] .prod-name { font-size: 26px; line-height: 1.24; }
+  body[data-font="xxlarge"] .prod-price { font-size: 28px; }
+  body[data-font="xxlarge"] .ci-name { font-size: 22px; }
+  body[data-font="xxlarge"] .ci-sub { font-size: 18px; }
+  body[data-font="xxlarge"] .qty-val { font-size: 23px; }
+  body[data-font="xxlarge"] .sum-label { font-size: 22px; }
+  body[data-font="xxlarge"] .sum-total { font-size: 44px; }
+  body[data-font="xxlarge"] .pay-btn { font-size: 26px; min-height: 74px; }
 
   body[data-cols="2"] .products { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   body[data-cols="3"] .products { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
@@ -365,11 +377,12 @@
     background: var(--surface-2); border: 1px solid var(--border);
     padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--text);
   }
-  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .top-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .tool-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .tool-btn {
     border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-    border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 800;
-    cursor: pointer; min-height: 36px; white-space: nowrap; touch-action: manipulation;
+    border-radius: 10px; padding: 9px 13px; font-size: 13px; font-weight: 800;
+    cursor: pointer; min-height: 38px; white-space: nowrap; touch-action: manipulation;
   }
   .tool-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
   .guide-step {
@@ -388,10 +401,13 @@
         <button class="nav-btn active" data-tab="pos">계산</button>
         <button class="nav-btn" data-tab="sales">오늘 매출</button>
         <button class="nav-btn" data-tab="manage">상품 관리</button>
+        <button class="nav-btn" data-tab="device">기기 관리</button>
       </nav>
-      <button type="button" class="tool-btn" id="btn-update-page">업데이트</button>
-      <button type="button" class="tool-btn" id="btn-add-home">홈 추가</button>
-      <button type="button" class="tool-btn" id="btn-fullscreen">전체화면</button>
+      <div class="tool-group">
+        <button type="button" class="tool-btn" id="btn-update-page">업데이트</button>
+        <button type="button" class="tool-btn" id="btn-add-home">홈 추가</button>
+        <button type="button" class="tool-btn" id="btn-fullscreen">전체화면</button>
+      </div>
     </div>
   </header>
 
@@ -472,6 +488,15 @@
         <div id="manage-list"></div>
       </div>
 
+      <div style="text-align:center;padding:6px 0 18px;">
+        <a class="prompt-link" href="prompt:주록휴게소 마트에 실제 상품 목록을 바꾸고 싶어요">실제 마트 상품 목록으로 바꾸기 요청</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEVICE VIEW -->
+  <section id="view-device" class="view">
+    <div class="page-wrap">
       <div class="card" id="display-settings-card">
         <h3 style="margin:0 0 8px;">🖥️ 화면 · 홈 화면 바로가기 설정</h3>
         <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
@@ -481,6 +506,7 @@
               <option value="normal">보통</option>
               <option value="large" selected>크게 (기본)</option>
               <option value="xlarge">아주 크게</option>
+              <option value="xxlarge">특대 (가장 크게)</option>
             </select>
           </div>
           <div>
@@ -590,10 +616,6 @@
         </div>
 
         <div id="kis-preview" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#f4f6f8;font-size:11px;color:#475569;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"></div>
-      </div>
-
-      <div style="text-align:center;padding:6px 0 18px;">
-        <a class="prompt-link" href="prompt:주록휴게소 마트에 실제 상품 목록을 바꾸고 싶어요">실제 마트 상품 목록으로 바꾸기 요청</a>
       </div>
     </div>
   </section>
@@ -1089,6 +1111,7 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
     btn.classList.add("active");
     document.getElementById("view-" + btn.dataset.tab).classList.add("active");
     if (btn.dataset.tab === "sales") renderSales();
+    if (btn.dataset.tab === "device") renderKisSettings();
     if (btn.dataset.tab === "manage") renderManage();
   };
 });
@@ -1551,7 +1574,7 @@ document.getElementById("btn-kis-cancel-from-rcp").onclick = () => {
   if (!activeReceiptSale) return;
   const s = activeReceiptSale;
   closeModal("receipt-modal");
-  document.querySelector('.nav-btn[data-tab="manage"]').click();
+  document.querySelector('.nav-btn[data-tab="device"]').click();
   document.getElementById("kis-c-date").value = s.dateKey || todayYYMMDD();
   document.getElementById("kis-c-amt").value = String(Math.round(Number(s.total) || 0));
   document.getElementById("kis-c-auth").value = "";
