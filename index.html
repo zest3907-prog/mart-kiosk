@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>주록휴게소 마트</title>
+<meta name="theme-color" content="#1d63ed">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="주록휴게소 마트">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -313,17 +318,33 @@
     background: var(--surface-2); border: 1px solid var(--border);
     padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--text);
   }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .tool-btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 800;
+    cursor: pointer; min-height: 36px; white-space: nowrap; touch-action: manipulation;
+  }
+  .tool-btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+  .guide-step {
+    padding: 10px 12px; border-radius: 12px; background: var(--surface-2);
+    font-size: 13px; line-height: 1.5; color: var(--text);
+  }
+  .guide-step b { display: block; margin-bottom: 2px; font-size: 13px; }
 </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
     <div class="brand">주록휴게소 마트<span id="brand-sub">시안 · 31개 상품</span></div>
-    <nav class="nav-tabs">
-      <button class="nav-btn active" data-tab="pos">계산</button>
-      <button class="nav-btn" data-tab="sales">오늘 매출</button>
-      <button class="nav-btn" data-tab="manage">상품 관리</button>
-    </nav>
+    <div class="top-actions">
+      <nav class="nav-tabs">
+        <button class="nav-btn active" data-tab="pos">계산</button>
+        <button class="nav-btn" data-tab="sales">오늘 매출</button>
+        <button class="nav-btn" data-tab="manage">상품 관리</button>
+      </nav>
+      <button type="button" class="tool-btn" id="btn-add-home">홈 추가</button>
+      <button type="button" class="tool-btn" id="btn-fullscreen">전체화면</button>
+    </div>
   </header>
 
   <!-- POS VIEW -->
@@ -403,10 +424,25 @@
         <div id="manage-list"></div>
       </div>
 
+      <div class="card" id="display-settings-card">
+        <h3 style="margin:0 0 8px;">🖥️ 화면 · 홈 화면 바로가기 설정</h3>
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px;cursor:pointer;">
+          <input type="checkbox" id="auto-fullscreen" style="width:18px;height:18px;">
+          키오스크 첫 터치 시 자동 전체화면
+        </label>
+        <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px;">
+          웹 브라우저 보안 정책상 화면을 처음 한 번 터치할 때 전체화면으로 전환됩니다.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-primary" id="btn-fullscreen-manage">전체화면 전환</button>
+          <button type="button" class="btn-ghost" id="btn-add-home-manage">홈 화면에 추가 안내</button>
+        </div>
+      </div>
+
       <div class="card" id="kis-settings-card">
-        <h3 style="margin:0 0 8px;">💳 KIS-ANDAGT 카드단말기 연동 (IntentURL)</h3>
+        <h3 style="margin:0 0 8px;">💳 카드리더기 관리 (KIS-2200 · KIS-ANDAGT)</h3>
         <div style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px;">
-          안드로이드 태블릿에 <strong>KIS-ANDAGT</strong> 앱을 설치하면 결제창에서 금액을 단말기로 바로 보낼 수 있어요.<br>
+          단말기 정보·연동 설정을 관리하고 테스트 승인/취소를 바로 호출할 수 있어요. (모든 설정은 이 기기에만 저장돼요.)<br>
           일반 브라우저에서는 승인 결과를 자동으로 돌려받지 못하므로, 단말기에서 승인 확인 후 <strong>결제 완료</strong>를 눌러 매출에 기록하세요.
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px;cursor:pointer;">
@@ -414,20 +450,53 @@
           결제창에 KIS 단말기 호출 버튼 표시
         </label>
         <div class="form-grid" style="grid-template-columns:1fr 1fr;gap:8px;">
+          <input id="kis-label" class="field" placeholder="단말기 별칭 (예: 계산대 KIS-2200)">
           <input id="kis-catid" class="field" placeholder="단말기 번호 (inCatId)">
+          <input id="kis-ip" class="field" placeholder="단말기 IP 메모 (LAN용)">
+          <select id="kis-conn" class="field">
+            <option value="intent">연결: KIS-ANDAGT (IntentURL)</option>
+            <option value="lan">연결: 유·무선 LAN (별도 앱)</option>
+            <option value="usb">연결: USB · 시리얼</option>
+          </select>
           <select id="kis-mode" class="field">
             <option value="Y">개발계 (테스트·실결제 X)</option>
             <option value="N">운영계 (실결제 주의)</option>
           </select>
+          <select id="kis-installment" class="field">
+            <option value="00">기본 일시불 (00)</option>
+            <option value="02">2개월 할부</option>
+            <option value="03">3개월 할부</option>
+            <option value="06">6개월 할부</option>
+          </select>
         </div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin:10px 0 8px;cursor:pointer;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);margin:10px 0 10px;cursor:pointer;">
           <input type="checkbox" id="kis-vat-auto" checked style="width:16px;height:16px;">
           부가세 자동 계산 (총액 ÷ 11 반올림)
         </label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <button class="btn-primary" id="btn-save-kis" type="button">설정 저장</button>
-          <button class="btn-ghost" id="btn-test-kis" type="button">1,000원 테스트 호출</button>
+          <button class="btn-ghost" id="btn-test-kis" type="button">1,000원 테스트 승인</button>
+          <button class="btn-ghost" id="btn-open-kis-app" type="button">KIS 앱 열기</button>
         </div>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="font-size:13px;font-weight:800;margin-bottom:8px;">신용 취소 요청 (D2)</div>
+          <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr auto;gap:8px;">
+            <input id="kis-c-date" class="field" placeholder="원거래일 (YYMMDD)" maxlength="6">
+            <input id="kis-c-auth" class="field" placeholder="원승인번호">
+            <input id="kis-c-amt" class="field" type="number" inputmode="numeric" placeholder="취소 금액 (원)">
+            <button type="button" class="btn-danger" id="btn-cancel-kis">취소 호출</button>
+          </div>
+        </div>
+
+        <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;">
+            <span style="font-size:13px;font-weight:800;">최근 단말기 호출 로그</span>
+            <button type="button" class="btn-ghost" id="btn-clear-kis-log" style="padding:5px 10px;min-height:30px;font-size:12px;">로그 비우기</button>
+          </div>
+          <div id="kis-log-list" style="font-size:12px;color:var(--muted);line-height:1.6;"></div>
+        </div>
+
         <div id="kis-preview" style="margin-top:10px;padding:8px 10px;border-radius:10px;background:#f4f6f8;font-size:11px;color:#475569;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"></div>
       </div>
 
@@ -472,6 +541,22 @@
       <button class="btn-ghost" id="btn-cancel-pay" style="min-height:52px;font-size:15px;">취소</button>
       <button class="btn-primary" id="btn-confirm-pay" style="min-height:52px;font-size:16px;">결제 완료</button>
     </div>
+  </div>
+</div>
+
+<!-- HOME SCREEN MODAL -->
+<div class="backdrop" id="home-modal">
+  <div class="modal" style="max-width:420px;">
+    <h2>홈 화면에 추가하기</h2>
+    <div style="font-size:13px;color:var(--muted);line-height:1.5;">
+      홈 화면 바로가기로 실행하면 주소창 없이 앱처럼 깔끔하게 쓸 수 있어요.
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="guide-step"><b>삼성 인터넷 (Android)</b>오른쪽 아래 ☰(도구) → <strong>현재 페이지 추가</strong> → <strong>홈 화면</strong></div>
+      <div class="guide-step"><b>Chrome (Android)</b>오른쪽 위 ⋮ → <strong>홈 화면에 추가</strong> (또는 앱 설치)</div>
+      <div class="guide-step"><b>Safari (iPhone / iPad)</b>하단 공유 버튼(□↑) → <strong>홈 화면에 추가</strong></div>
+    </div>
+    <button type="button" class="btn-primary" id="btn-close-home" style="min-height:48px;width:100%;">확인</button>
   </div>
 </div>
 
@@ -921,48 +1006,119 @@ document.getElementById("btn-clear-cart").onclick = () => {
   cart = {}; customCartItems = {}; renderProducts(); renderCart();
 };
 
-// --- KIS-ANDAGT IntentURL integration (Android only) ---
+// --- KIS-ANDAGT IntentURL integration & Reader management (Android only) ---
 const KIS_KEY = "jurok_kis_cfg_v1";
-let kisCfg = { enabled: false, catId: "", testMode: "Y", vatAuto: true };
+const KIS_LOG_KEY = "jurok_kis_log_v1";
+let kisCfg = {
+  enabled: false,
+  label: "계산대 KIS-2200",
+  catId: "",
+  ip: "",
+  connType: "intent",
+  testMode: "Y",
+  installment: "00",
+  vatAuto: true
+};
+let kisLogs = [];
 try {
   const savedKis = JSON.parse(localStorage.getItem(KIS_KEY) || "null");
   if (savedKis && typeof savedKis === "object") kisCfg = { ...kisCfg, ...savedKis };
+} catch (_) {}
+try {
+  const savedLog = JSON.parse(localStorage.getItem(KIS_LOG_KEY) || "[]");
+  if (Array.isArray(savedLog)) kisLogs = savedLog;
 } catch (_) {}
 
 function saveKisCfg() {
   try { localStorage.setItem(KIS_KEY, JSON.stringify(kisCfg)); } catch (_) {}
 }
 
-function buildKisIntentUrl(totalAmt) {
+function addKisLog(kind, amt) {
+  const now = new Date();
+  const t = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}:${String(now.getSeconds()).padStart(2,"0")}`;
+  kisLogs.unshift({
+    time: t,
+    kind,
+    amt: Number(amt) || 0,
+    mode: kisCfg.testMode === "N" ? "운영" : "개발",
+    catId: (kisCfg.catId || "").trim() || "-"
+  });
+  kisLogs = kisLogs.slice(0, 20);
+  try { localStorage.setItem(KIS_LOG_KEY, JSON.stringify(kisLogs)); } catch (_) {}
+  renderKisLogs();
+}
+
+function renderKisLogs() {
+  const box = document.getElementById("kis-log-list");
+  if (!box) return;
+  if (!kisLogs.length) {
+    box.textContent = "아직 호출 기록이 없어요.";
+    return;
+  }
+  box.innerHTML = kisLogs.map(l =>
+    `<div style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed var(--border);padding:3px 0;">
+      <span>${l.time} · <strong>${l.kind}</strong> (${l.mode})</span>
+      <span>${l.amt > 0 ? won(l.amt) : "-"} · ${l.catId}</span>
+    </div>`
+  ).join("");
+}
+
+function buildKisIntentUrl(totalAmt, opts) {
+  opts = opts || {};
   const amt = Math.max(0, Math.round(Number(totalAmt) || 0));
   const vat = kisCfg.vatAuto ? Math.round(amt / 11) : 0;
+  const tranCode = opts.tranCode || "D1";
   const params = new URLSearchParams({
     inTestMode: kisCfg.testMode === "N" ? "N" : "Y",
-    inTranCode: "D1",
+    inTranCode: tranCode,
     inResultType: "0",
     inTotAmt: String(amt),
     inVatAmt: String(vat),
     inSvcAmt: "0",
-    inInstallment: "00"
+    inInstallment: kisCfg.installment || "00"
   });
-  if (kisCfg.catId && kisCfg.catId.trim()) {
-    params.set("inCatId", kisCfg.catId.trim());
+  if (kisCfg.catId && kisCfg.catId.trim()) params.set("inCatId", kisCfg.catId.trim());
+  if (tranCode === "D2") {
+    if (opts.orgAuthDate) params.set("inOrgAuthDate", opts.orgAuthDate);
+    if (opts.orgAuthNo) params.set("inOrgAuthNo", opts.orgAuthNo);
   }
   return `intent://start?${params.toString()}#Intent;scheme=kisagent;action=kr.co.kisvan.andagent.inapp;package=kr.co.kisvan.andagent;end`;
 }
 
 function renderKisSettings() {
   const elEn = document.getElementById("kis-enabled");
+  const elLbl = document.getElementById("kis-label");
   const elCat = document.getElementById("kis-catid");
+  const elIp = document.getElementById("kis-ip");
+  const elConn = document.getElementById("kis-conn");
   const elMode = document.getElementById("kis-mode");
+  const elInst = document.getElementById("kis-installment");
   const elVat = document.getElementById("kis-vat-auto");
   const elPrev = document.getElementById("kis-preview");
   if (!elEn || !elPrev) return;
   elEn.checked = !!kisCfg.enabled;
+  if (elLbl) elLbl.value = kisCfg.label || "";
   elCat.value = kisCfg.catId || "";
+  if (elIp) elIp.value = kisCfg.ip || "";
+  if (elConn) elConn.value = kisCfg.connType || "intent";
   elMode.value = kisCfg.testMode === "N" ? "N" : "Y";
+  if (elInst) elInst.value = kisCfg.installment || "00";
   elVat.checked = kisCfg.vatAuto !== false;
   elPrev.textContent = "미리보기(1,000원): " + buildKisIntentUrl(1000);
+  renderKisLogs();
+}
+
+function readKisForm() {
+  kisCfg = {
+    enabled: document.getElementById("kis-enabled").checked,
+    label: (document.getElementById("kis-label").value || "").trim(),
+    catId: (document.getElementById("kis-catid").value || "").trim(),
+    ip: (document.getElementById("kis-ip").value || "").trim(),
+    connType: document.getElementById("kis-conn").value || "intent",
+    testMode: document.getElementById("kis-mode").value === "N" ? "N" : "Y",
+    installment: document.getElementById("kis-installment").value || "00",
+    vatAuto: document.getElementById("kis-vat-auto").checked
+  };
 }
 
 function updateKisArea() {
@@ -974,12 +1130,14 @@ function updateKisArea() {
   if (show && note) {
     const modeLabel = kisCfg.testMode === "N" ? "운영계(실결제)" : "개발계(테스트)";
     const catLabel = kisCfg.catId && kisCfg.catId.trim() ? kisCfg.catId.trim() : "미입력";
-    note.innerHTML = `${modeLabel} · 단말기 ${catLabel} — 단말기 승인 확인 후 아래 <strong>결제 완료</strong>를 눌러 매출에 기록하세요.`;
+    const nameLabel = kisCfg.label ? `${kisCfg.label} · ` : "";
+    note.innerHTML = `${nameLabel}${modeLabel} · 단말기 ${catLabel} — 단말기 승인 확인 후 아래 <strong>결제 완료</strong>를 눌러 매출에 기록하세요.`;
   }
 }
 
-function launchKisIntent(totalAmt) {
-  const url = buildKisIntentUrl(totalAmt);
+function launchKisIntent(totalAmt, opts, logKind) {
+  const url = (opts && opts.rawUrl) ? opts.rawUrl : buildKisIntentUrl(totalAmt, opts);
+  addKisLog(logKind || "카드승인(D1)", totalAmt);
   try {
     const a = document.createElement("a");
     a.href = url;
@@ -993,30 +1151,46 @@ function launchKisIntent(totalAmt) {
 }
 
 document.getElementById("btn-save-kis").onclick = () => {
-  kisCfg = {
-    enabled: document.getElementById("kis-enabled").checked,
-    catId: document.getElementById("kis-catid").value.trim(),
-    testMode: document.getElementById("kis-mode").value === "N" ? "N" : "Y",
-    vatAuto: document.getElementById("kis-vat-auto").checked
-  };
+  readKisForm();
   saveKisCfg();
   renderKisSettings();
   updateKisArea();
-  toast("KIS 단말기 설정을 저장했어요");
+  toast("카드리더기 설정을 저장했어요");
 };
 
 document.getElementById("btn-test-kis").onclick = () => {
-  kisCfg.catId = document.getElementById("kis-catid").value.trim();
-  kisCfg.testMode = document.getElementById("kis-mode").value === "N" ? "N" : "Y";
-  kisCfg.vatAuto = document.getElementById("kis-vat-auto").checked;
+  readKisForm();
   renderKisSettings();
-  launchKisIntent(1000);
+  launchKisIntent(1000, { tranCode: "D1" }, "테스트승인");
+};
+
+document.getElementById("btn-open-kis-app").onclick = () => {
+  launchKisIntent(0, { rawUrl: "intent://#Intent;package=kr.co.kisvan.andagent;end" }, "앱열기");
+};
+
+document.getElementById("btn-cancel-kis").onclick = () => {
+  readKisForm();
+  const orgAuthDate = (document.getElementById("kis-c-date").value || "").trim();
+  const orgAuthNo = (document.getElementById("kis-c-auth").value || "").trim();
+  const amt = parseInt(document.getElementById("kis-c-amt").value, 10) || 0;
+  if (!/^\d{6}$/.test(orgAuthDate) || !orgAuthNo || amt <= 0) {
+    toast("원거래일(YYMMDD), 원승인번호, 취소 금액을 확인해 주세요");
+    return;
+  }
+  launchKisIntent(amt, { tranCode: "D2", orgAuthDate, orgAuthNo }, "신용취소(D2)");
+};
+
+document.getElementById("btn-clear-kis-log").onclick = () => {
+  kisLogs = [];
+  try { localStorage.setItem(KIS_LOG_KEY, "[]"); } catch (_) {}
+  renderKisLogs();
+  toast("단말기 호출 로그를 비웠어요");
 };
 
 document.getElementById("btn-call-kis").onclick = () => {
   const total = cartTotal();
   if (total <= 0) { toast("장바구니가 비어 있어요"); return; }
-  launchKisIntent(total);
+  launchKisIntent(total, { tranCode: "D1" }, "카드승인(D1)");
 };
 
 document.getElementById("btn-open-pay").onclick = () => {
@@ -1130,12 +1304,108 @@ document.getElementById("cf-yes").onclick = () => {
   if (confirmCb) { const fn = confirmCb; confirmCb = null; fn(); }
 };
 
+// --- Home screen & Fullscreen controls ---
+const AUTO_FS_KEY = "jurok_auto_fs_v1";
+let deferredInstallPrompt = null;
+let autoFsEnabled = false;
+try { autoFsEnabled = localStorage.getItem(AUTO_FS_KEY) === "1"; } catch (_) {}
+
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+
+function isFullscreen() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function updateFsButtons() {
+  const active = isFullscreen();
+  const topBtn = document.getElementById("btn-fullscreen");
+  const mgBtn = document.getElementById("btn-fullscreen-manage");
+  if (topBtn) {
+    topBtn.textContent = active ? "창 모드" : "전체화면";
+    topBtn.classList.toggle("active", active);
+  }
+  if (mgBtn) {
+    mgBtn.textContent = active ? "전체화면 해제" : "전체화면 전환";
+  }
+}
+
+async function toggleFullscreen() {
+  try {
+    if (isFullscreen()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exit) await exit.call(document);
+    } else {
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) {
+        toast("이 브라우저는 전체화면 모드를 지원하지 않아요");
+        return;
+      }
+      await req.call(el);
+    }
+  } catch (err) {
+    toast("전체화면 전환이 차단됐어요 (브라우저 설정 확인)");
+  } finally {
+    updateFsButtons();
+  }
+}
+
+async function triggerAddHome() {
+  if (deferredInstallPrompt) {
+    try {
+      deferredInstallPrompt.prompt();
+      const res = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (res && res.outcome === "accepted") toast("홈 화면에 추가했어요!");
+      return;
+    } catch (_) {}
+  }
+  openModal("home-modal");
+}
+
+document.addEventListener("fullscreenchange", updateFsButtons);
+document.addEventListener("webkitfullscreenchange", updateFsButtons);
+
+document.getElementById("btn-fullscreen").onclick = toggleFullscreen;
+document.getElementById("btn-fullscreen-manage").onclick = toggleFullscreen;
+document.getElementById("btn-add-home").onclick = triggerAddHome;
+document.getElementById("btn-add-home-manage").onclick = triggerAddHome;
+document.getElementById("btn-close-home").onclick = () => closeModal("home-modal");
+document.getElementById("home-modal").onclick = e => {
+  if (e.target.id === "home-modal") closeModal("home-modal");
+};
+
+const autoFsCheck = document.getElementById("auto-fullscreen");
+if (autoFsCheck) {
+  autoFsCheck.checked = autoFsEnabled;
+  autoFsCheck.onchange = () => {
+    autoFsEnabled = autoFsCheck.checked;
+    try { localStorage.setItem(AUTO_FS_KEY, autoFsEnabled ? "1" : "0"); } catch (_) {}
+    toast(autoFsEnabled ? "첫 터치 시 자동 전체화면을 켰어요" : "자동 전체화면을 껐어요");
+  };
+}
+
+let autoFsTried = false;
+document.addEventListener("pointerdown", () => {
+  if (!autoFsEnabled || autoFsTried || isFullscreen()) return;
+  autoFsTried = true;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req) {
+    Promise.resolve(req.call(el)).then(updateFsButtons).catch(() => {});
+  }
+}, { passive: true });
+
 renderCats();
 renderProducts();
 renderCart();
 renderSales();
 renderManage();
 renderKisSettings();
+updateFsButtons();
 </script>
 </body>
 </html>
