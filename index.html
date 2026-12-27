@@ -458,7 +458,11 @@
           <button type="button" class="range-btn" data-range="7d">7일</button>
           <button type="button" class="range-btn" data-range="30d">30일</button>
           <button type="button" class="range-btn" data-range="90d">3개월</button>
-          <input type="date" id="sales-date-filter" class="field" style="min-height:40px;padding:6px 10px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <input type="date" id="sales-date-from" class="field" aria-label="시작일" style="min-height:40px;padding:6px 10px;">
+            <span style="color:var(--muted);font-weight:700;">~</span>
+            <input type="date" id="sales-date-to" class="field" aria-label="종료일" style="min-height:40px;padding:6px 10px;">
+          </div>
         </div>
         <div style="font-size:12px;color:var(--muted);font-weight:600;">최근 3개월(92일) 자동 보관</div>
       </div>
@@ -993,17 +997,27 @@ function renderCart() {
 }
 
 let activeSalesRange = "today";
-let activeSalesDate = "";
+let activeSalesFrom = "";
+let activeSalesTo = "";
+
+function getNormalizedDateRange() {
+  let f = activeSalesFrom;
+  let t = activeSalesTo;
+  if (f && t && f > t) { const tmp = f; f = t; t = tmp; }
+  return { f, t };
+}
 
 function getFilteredSales() {
   const tISO = todayISO();
   const now = Date.now();
+  const { f, t } = getNormalizedDateRange();
+  const hasCustom = !!(f || t);
   const out = [];
   sales.forEach((s, origIdx) => {
     const iso = s.dateISO || dateKeyToISO(s.dateKey) || tISO;
     let keep = false;
-    if (activeSalesDate) {
-      keep = (iso === activeSalesDate);
+    if (hasCustom) {
+      keep = (!f || iso >= f) && (!t || iso <= t);
     } else if (activeSalesRange === "today") {
       keep = (iso === tISO);
     } else if (activeSalesRange === "7d") {
@@ -1019,7 +1033,10 @@ function getFilteredSales() {
 }
 
 function getSalesRangeLabel() {
-  if (activeSalesDate) return activeSalesDate;
+  const { f, t } = getNormalizedDateRange();
+  if (f && t) return f === t ? f : `${f} ~ ${t}`;
+  if (f) return `${f} 이후`;
+  if (t) return `${t} 이전`;
   if (activeSalesRange === "today") return "오늘";
   if (activeSalesRange === "7d") return "최근 7일";
   if (activeSalesRange === "30d") return "최근 30일";
@@ -1063,21 +1080,27 @@ function renderSales() {
 document.querySelectorAll("#sales-filter-bar [data-range]").forEach(btn => {
   btn.onclick = () => {
     activeSalesRange = btn.dataset.range;
-    activeSalesDate = "";
-    const dEl = document.getElementById("sales-date-filter");
-    if (dEl) dEl.value = "";
+    activeSalesFrom = "";
+    activeSalesTo = "";
+    const fEl = document.getElementById("sales-date-from");
+    const tEl = document.getElementById("sales-date-to");
+    if (fEl) fEl.value = "";
+    if (tEl) tEl.value = "";
     document.querySelectorAll("#sales-filter-bar [data-range]").forEach(b => b.classList.toggle("active", b === btn));
     renderSales();
   };
 });
-const salesDateInput = document.getElementById("sales-date-filter");
-if (salesDateInput) {
-  salesDateInput.onchange = () => {
-    activeSalesDate = salesDateInput.value || "";
-    document.querySelectorAll("#sales-filter-bar [data-range]").forEach(b => b.classList.toggle("active", !activeSalesDate && b.dataset.range === activeSalesRange));
-    renderSales();
-  };
+const salesDateFromInput = document.getElementById("sales-date-from");
+const salesDateToInput = document.getElementById("sales-date-to");
+function onCustomSalesDateChange() {
+  activeSalesFrom = salesDateFromInput ? (salesDateFromInput.value || "") : "";
+  activeSalesTo = salesDateToInput ? (salesDateToInput.value || "") : "";
+  const hasCustom = !!(activeSalesFrom || activeSalesTo);
+  document.querySelectorAll("#sales-filter-bar [data-range]").forEach(b => b.classList.toggle("active", !hasCustom && b.dataset.range === activeSalesRange));
+  renderSales();
 }
+if (salesDateFromInput) salesDateFromInput.onchange = onCustomSalesDateChange;
+if (salesDateToInput) salesDateToInput.onchange = onCustomSalesDateChange;
 
 function csvCell(v) {
   const s = String(v == null ? "" : v);
@@ -1111,9 +1134,10 @@ document.getElementById("btn-export-sales").onclick = () => {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  const tag = activeSalesDate || activeSalesRange;
+  const { f, t } = getNormalizedDateRange();
+  const tag = (f && t) ? (f === t ? f : `${f}_${t}`) : (f ? `${f}_이후` : (t ? `${t}_이전` : activeSalesRange));
   a.href = url;
-  a.download = `주록휴게소마트_매출_${tag}_${todayISO()}.csv`;
+  a.download = `주록휴게소마트_매출_${tag}.csv`;
   document.body.appendChild(a);
   a.click();
   a.remove();
