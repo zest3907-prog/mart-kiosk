@@ -517,8 +517,25 @@
           일반 브라우저에서는 승인 결과를 자동으로 돌려받지 못하므로, 단말기에서 승인 확인 후 <strong>결제 완료</strong>를 눌러 매출에 기록하세요.
         </div>
         <div class="kis-install-links">
-          <a class="kis-link-btn primary" href="https://drive.google.com/file/d/1i9wSB5QGnerl98jr2Myr0DITQWIsdN-N/view" target="_blank" rel="noopener">KIS-ANDAGT APK 다운로드</a>
-          <a class="kis-link-btn" href="https://kisdevice.gitbook.io/web/kis-agent/android-agent/installation/kis-andagt" target="_blank" rel="noopener">공식 설치 가이드 보기</a>
+          <a class="kis-link-btn primary" href="https://posp.kisvan.co.kr/module/request/step1" target="_blank" rel="noopener">KIS 포스포탈 모듈신청 (월~토 07~22시)</a>
+          <a class="kis-link-btn" href="https://www.kisvan.co.kr/product-data/KIS-2200.pdf" target="_blank" rel="noopener">KIS-2200 공식 매뉴얼 (PDF)</a>
+        </div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--border);">
+          <strong>매장 단말기 정보</strong> · 모델: <strong>KIS-2200</strong> · S/N: <strong>P2019727</strong> · MAC: <strong>C4:E7:BE:05:38:AA</strong><br>
+          (기존 <code>KIS-ANDAGT</code> 공개 다운로드 링크는 404 삭제되어 제거했어요. KIS-2200 LAN 직결은 아래 <strong>TCP 연결 테스트</strong>와 포스포탈 전문 규격서를 사용하세요.)
+        </div>
+
+        <div id="kis-bridge-box" style="margin-bottom:12px;padding:10px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <strong style="font-size:13px;">🔌 SM-T500 WebView 앱 · TCP 연결</strong>
+            <span id="kis-bridge-badge" style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid var(--border);">확인 중</span>
+          </div>
+          <div class="form-grid" style="grid-template-columns:2fr 1fr auto;gap:8px;">
+            <input id="kis-tcp-host" class="field" placeholder="KIS-2200 고정 IP (예: 192.168.0.50)">
+            <input id="kis-tcp-port" class="field" type="number" inputmode="numeric" placeholder="포트 (5000)" value="5000">
+            <button type="button" class="btn-primary" id="btn-kis-tcp-test">TCP 연결 테스트</button>
+          </div>
+          <div id="kis-tcp-status" style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4;"></div>
         </div>
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-bottom:10px;cursor:pointer;">
           <input type="checkbox" id="kis-enabled" style="width:18px;height:18px;">
@@ -1128,7 +1145,8 @@ let kisCfg = {
   label: "계산대 KIS-2200",
   catId: "",
   ip: "",
-  connType: "intent",
+  tcpPort: "5000",
+  connType: "lan",
   testMode: "Y",
   installment: "00",
   vatAuto: true
@@ -1220,18 +1238,124 @@ function renderKisSettings() {
   elVat.checked = kisCfg.vatAuto !== false;
   elPrev.textContent = "미리보기(1,000원): " + buildKisIntentUrl(1000);
   renderKisLogs();
+  renderKisBridgeStatus();
+}
+
+const kisPendingCallbacks = {};
+window.__onKisBridgeResult = function(callbackId, rawJson) {
+  let parsed = null;
+  try { parsed = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson; } catch (_) { parsed = { ok: false, errorCode: "PARSE_ERROR", note: String(rawJson || "") }; }
+  const cb = kisPendingCallbacks[callbackId];
+  if (cb) {
+    delete kisPendingCallbacks[callbackId];
+    cb(parsed);
+  }
+};
+
+function hasKisBridge() {
+  return typeof window.KisBridge === "object" && window.KisBridge !== null;
+}
+
+function renderKisBridgeStatus() {
+  const badge = document.getElementById("kis-bridge-badge");
+  const status = document.getElementById("kis-tcp-status");
+  const elHost = document.getElementById("kis-tcp-host");
+  const elPort = document.getElementById("kis-tcp-port");
+  if (!badge || !status) return;
+  if (elHost && !elHost.value) elHost.value = kisCfg.ip || "";
+  if (elPort && !elPort.value) elPort.value = kisCfg.tcpPort || "5000";
+  if (hasKisBridge()) {
+    let info = null;
+    try { info = JSON.parse(window.KisBridge.getAppInfo() || "{}"); } catch (_) {}
+    badge.textContent = info && info.protocolReady ? "앱 연결됨 · 결제 준비됨" : "앱 연결됨 · TCP 테스트 가능";
+    badge.style.color = "#0f766e";
+    if (!status.dataset.busy) {
+      status.textContent = info && info.device
+        ? `기기: ${info.device} · 브릿지 준비 완료 (결제 전문 규격서 적용 전)`
+        : "KisBridge 연결됨 · 고정 IP와 포트를 넣고 테스트해 보세요.";
+    }
+    try {
+      const cfg = JSON.parse(window.KisBridge.getTerminalConfig() || "{}");
+      if (cfg && cfg.host && elHost && !elHost.value) elHost.value = cfg.host;
+      if (cfg && cfg.port && elPort && !elPort.value) elPort.value = String(cfg.port);
+    } catch (_) {}
+  } else {
+    badge.textContent = "일반 웹 브라우저";
+    badge.style.color = "#64748b";
+    if (!status.dataset.busy) {
+      status.textContent = "직접 TCP 테스트는 SM-T500용 '주록휴게소 마트' 앱 안에서 실행해야 동작해요.";
+    }
+  }
 }
 
 function readKisForm() {
+  const elHost = document.getElementById("kis-tcp-host");
+  const elPort = document.getElementById("kis-tcp-port");
+  const hostVal = (elHost && elHost.value ? elHost.value : document.getElementById("kis-ip").value || "").trim();
+  const portVal = (elPort && elPort.value ? elPort.value : "5000").trim();
   kisCfg = {
     enabled: document.getElementById("kis-enabled").checked,
     label: (document.getElementById("kis-label").value || "").trim(),
     catId: (document.getElementById("kis-catid").value || "").trim(),
-    ip: (document.getElementById("kis-ip").value || "").trim(),
-    connType: document.getElementById("kis-conn").value || "intent",
+    ip: hostVal,
+    tcpPort: portVal || "5000",
+    connType: document.getElementById("kis-conn").value || "lan",
     testMode: document.getElementById("kis-mode").value === "N" ? "N" : "Y",
     installment: document.getElementById("kis-installment").value || "00",
     vatAuto: document.getElementById("kis-vat-auto").checked
+  };
+  if (hasKisBridge() && hostVal) {
+    try { window.KisBridge.saveTerminalConfig(hostVal, String(portVal || "5000")); } catch (_) {}
+  }
+}
+
+const btnTcpTest = document.getElementById("btn-kis-tcp-test");
+if (btnTcpTest) {
+  btnTcpTest.onclick = () => {
+    const elHost = document.getElementById("kis-tcp-host");
+    const elPort = document.getElementById("kis-tcp-port");
+    const status = document.getElementById("kis-tcp-status");
+    const host = (elHost ? elHost.value : "").trim();
+    const port = (elPort ? elPort.value : "5000").trim() || "5000";
+    if (!host) {
+      status.textContent = "KIS-2200 고정 IP를 먼저 입력해 주세요. (예: 192.168.0.50)";
+      if (elHost) elHost.focus();
+      return;
+    }
+    kisCfg.ip = host;
+    kisCfg.tcpPort = port;
+    const ipMemo = document.getElementById("kis-ip");
+    if (ipMemo) ipMemo.value = host;
+    saveKisCfg();
+    if (!hasKisBridge()) {
+      status.textContent = `IP(${host}:${port}) 저장 완료 · 실제 TCP 연결 테스트는 SM-T500용 '주록휴게소 마트' 앱 안에서 눌러 주세요.`;
+      addKisLog(`TCP 저장(${host}:${port})`, 0);
+      return;
+    }
+    try { window.KisBridge.saveTerminalConfig(host, String(port)); } catch (_) {}
+    const cbId = "tcp_" + Date.now();
+    status.dataset.busy = "1";
+    status.textContent = `${host}:${port} 연결 확인 중...`;
+    kisPendingCallbacks[cbId] = (res) => {
+      delete status.dataset.busy;
+      if (res && (res.ok || res.reachable)) {
+        const ms = res.elapsedMs != null ? ` (${res.elapsedMs}ms)` : "";
+        status.textContent = `✅ TCP 연결 성공: ${host}:${port}${ms}`;
+        addKisLog(`TCP 성공(${host}:${port})`, 0);
+      } else {
+        const code = res && res.errorCode ? res.errorCode : "FAIL";
+        const msg = res && res.error ? res.error : (res && res.note ? res.note : "연결되지 않았습니다.");
+        status.textContent = `⚠️ TCP 연결 실패 [${code}]: ${msg}`;
+        addKisLog(`TCP 실패(${code})`, 0);
+      }
+    };
+    try {
+      window.KisBridge.testConnection(host, String(port), "4000", cbId);
+    } catch (err) {
+      delete status.dataset.busy;
+      delete kisPendingCallbacks[cbId];
+      status.textContent = "브릿지 호출 오류: " + (err && err.message ? err.message : err);
+    }
   };
 }
 
