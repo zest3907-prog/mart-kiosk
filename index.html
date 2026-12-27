@@ -575,7 +575,13 @@
       <div class="rcp-meta-row"><span>받은 금액</span><span id="rcp-paid">0원</span></div>
       <div class="rcp-meta-row"><span>거스름돈</span><span id="rcp-change">0원</span></div>
     </div>
-    <button class="btn-primary" id="btn-close-rcp" style="min-height:48px;width:100%;">닫기</button>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+      <button type="button" class="btn-ghost" id="btn-kis-cancel-from-rcp" style="display:none;min-height:46px;width:100%;">KIS 카드 취소(D2) 화면으로 보내기</button>
+      <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:8px;">
+        <button type="button" class="btn-danger" id="btn-del-sale" style="min-height:48px;">이 거래 삭제</button>
+        <button type="button" class="btn-primary" id="btn-close-rcp" style="min-height:48px;">닫기</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -843,7 +849,8 @@ function renderSales() {
     return;
   }
   list.innerHTML = "";
-  sales.slice().reverse().forEach(s => {
+  sales.slice().reverse().forEach((s, revIdx) => {
+    const origIdx = sales.length - 1 - revIdx;
     const row = document.createElement("button");
     row.type = "button";
     row.className = "sale-row";
@@ -854,12 +861,24 @@ function renderSales() {
       </div>
       <div class="sale-amt">${won(s.total)}</div>
     `;
-    row.onclick = () => openReceipt(s);
+    row.onclick = () => openReceipt(s, origIdx);
     list.appendChild(row);
   });
 }
 
-function openReceipt(s) {
+let activeReceiptIdx = -1;
+let activeReceiptSale = null;
+
+function todayYYMMDD() {
+  const d = new Date();
+  return String(d.getFullYear()).slice(-2)
+    + String(d.getMonth() + 1).padStart(2, "0")
+    + String(d.getDate()).padStart(2, "0");
+}
+
+function openReceipt(s, idx) {
+  activeReceiptIdx = typeof idx === "number" ? idx : -1;
+  activeReceiptSale = s;
   document.getElementById("rcp-method").textContent = s.method || "-";
   document.getElementById("rcp-time").textContent = s.time || "-";
   document.getElementById("rcp-total").textContent = won(s.total);
@@ -888,6 +907,10 @@ function openReceipt(s) {
     document.getElementById("rcp-change").textContent = won(Math.max(0, s.paid - s.total));
   } else {
     cashInfo.style.display = "none";
+  }
+  const kisCancelBtn = document.getElementById("btn-kis-cancel-from-rcp");
+  if (kisCancelBtn) {
+    kisCancelBtn.style.display = s.method === "카드" ? "block" : "none";
   }
   openModal("receipt-modal");
 }
@@ -1251,7 +1274,7 @@ document.getElementById("btn-confirm-pay").onclick = () => {
   const first = entries[0].p.name;
   const summary = entries.length > 1 ? `${first} 외 ${entries.length - 1}종` : `${first} × ${entries[0].qty}`;
   const items = entries.map(({ p, qty }) => ({ name: p.name, price: p.price, qty }));
-  const sale = { time: timeStr, method: payMethod, total, summary, items };
+  const sale = { time: timeStr, dateKey: todayYYMMDD(), method: payMethod, total, summary, items };
   if (paid !== null) { sale.paid = paid; sale.change = Math.max(0, paid - total); }
   sales.push(sale);
   saveSales();
@@ -1289,6 +1312,39 @@ document.getElementById("btn-reset-sales").onclick = () => {
     saveSales(); renderSales();
     toast("매출 내역을 초기화했어요");
   });
+};
+
+document.getElementById("btn-del-sale").onclick = () => {
+  if (activeReceiptIdx < 0 || !activeReceiptSale) return;
+  const idx = activeReceiptIdx;
+  const s = activeReceiptSale;
+  askConfirm(
+    "이 거래를 삭제할까요?",
+    `${s.time} · ${s.method} ${won(s.total)} 기록만 매출에서 지워요. (실제 카드 승인 취소는 KIS 단말기에서 따로 하셔야 해요.)`,
+    () => {
+      sales.splice(idx, 1);
+      saveSales();
+      renderSales();
+      closeModal("receipt-modal");
+      activeReceiptIdx = -1;
+      activeReceiptSale = null;
+      toast("선택한 거래 기록을 삭제했어요");
+    }
+  );
+};
+
+document.getElementById("btn-kis-cancel-from-rcp").onclick = () => {
+  if (!activeReceiptSale) return;
+  const s = activeReceiptSale;
+  closeModal("receipt-modal");
+  document.querySelector('.nav-btn[data-tab="manage"]').click();
+  document.getElementById("kis-c-date").value = s.dateKey || todayYYMMDD();
+  document.getElementById("kis-c-amt").value = String(Math.round(Number(s.total) || 0));
+  document.getElementById("kis-c-auth").value = "";
+  const card = document.getElementById("kis-settings-card");
+  if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "center" });
+  setTimeout(() => document.getElementById("kis-c-auth").focus(), 250);
+  toast("날짜와 금액을 채웠어요 — 원승인번호만 넣고 취소 호출하세요");
 };
 
 document.getElementById("btn-close-rcp").onclick = () => closeModal("receipt-modal");
