@@ -249,10 +249,8 @@
     .pay-btn { grid-area: pay; width: auto; min-width: 128px; min-height: 46px; padding: 0 18px; }
     .cart-panel:not(.expanded) .cart-list { display: none; }
     .btn-toggle-cart { display: inline-flex; align-items: center; }
-    .cart-panel.empty { grid-template-areas: "head head"; }
-    .cart-panel.empty .cart-summary,
-    .cart-panel.empty .pay-btn,
     .cart-panel.empty .btn-clear { display: none; }
+    .cart-panel.empty .sum-total { color: var(--muted); }
   }
 
   /* Sales & Manage */
