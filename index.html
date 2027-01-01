@@ -404,7 +404,7 @@
 <div class="app">
   <header class="topbar">
     <div class="topbar-left">
-      <div class="brand">주록휴게소 마트<span id="brand-sub">가격표 · 129개 상품</span></div>
+      <div class="brand">주록휴게소 마트<span id="brand-sub">가격표 · 132개 상품</span></div>
       <div class="tool-group">
         <a class="tool-btn" id="btn-open-web" href="https://zest3907-prog.github.io/mart-kiosk/" style="text-decoration:none;display:inline-flex;align-items:center;">웹 버전</a>
         <button type="button" class="tool-btn" id="btn-update-page">업데이트</button>
@@ -513,7 +513,7 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
           <h3 style="margin:0;">등록 상품 (<span id="manage-count">0</span>개)</h3>
-          <button class="btn-ghost" id="btn-restore-defaults">가격표 129개 복원</button>
+          <button class="btn-ghost" id="btn-restore-defaults">가격표 132개 복원</button>
         </div>
         <div id="manage-list"></div>
       </div>
@@ -806,9 +806,9 @@ const DEFAULT_PRODUCTS = [
   { id: "p010", name: "모기향", price: 2000, cat: "여름용품" },
   { id: "p011", name: "에프킬라", price: 5000, cat: "여름용품" },
   { id: "p012", name: "모스닥터 썸머쿨액", price: 10000, cat: "여름용품" },
-  { id: "p013", name: "슬리퍼", price: 18000, cat: "여름용품" },
-  { id: "p014", name: "물총", price: 17000, cat: "여름용품" },
-  { id: "p015", name: "쪽대", price: 10000, cat: "여름용품" },
+  { id: "p013", name: "슬리퍼", price: 7000, cat: "여름용품" },
+  { id: "p014", name: "물총", price: 9000, cat: "여름용품" },
+  { id: "p015", name: "족대", price: 10000, cat: "여름용품" },
   { id: "p016", name: "물안경", price: 10000, cat: "여름용품" },
   { id: "p017", name: "잠자리채", price: 7000, cat: "여름용품" },
   { id: "p018", name: "모래장난감", price: 10000, cat: "여름용품" },
@@ -816,7 +816,7 @@ const DEFAULT_PRODUCTS = [
   { id: "p020", name: "떡밥", price: 5000, cat: "잡화·도구" },
   { id: "p021", name: "다슬기통", price: 7000, cat: "잡화·도구" },
   { id: "p022", name: "부탄가스", price: 2000, cat: "잡화·도구" },
-  { id: "p023", name: "솥", price: 4000, cat: "잡화·도구" },
+  { id: "p023", name: "숯", price: 4000, cat: "잡화·도구" },
   { id: "p024", name: "아래로타 (번개탄류)", price: 2000, cat: "잡화·도구" },
   { id: "p025", name: "호일", price: 3500, cat: "잡화·도구" },
   { id: "p026", name: "젓가락", price: 2000, cat: "잡화·도구" },
@@ -827,8 +827,8 @@ const DEFAULT_PRODUCTS = [
   { id: "p031", name: "석쇠", price: 4000, cat: "잡화·도구" },
   { id: "p032", name: "수세미", price: 1500, cat: "잡화·도구" },
   { id: "p033", name: "트리오", price: 3000, cat: "잡화·도구" },
-  { id: "p034", name: "목장갑", price: 1000, cat: "일회용품·잡화" },
-  { id: "p035", name: "화로", price: 5000, cat: "일회용품·잡화" },
+  { id: "p034", name: "목장갑", price: 2000, cat: "일회용품·잡화" },
+  { id: "p035", name: "화투", price: 5000, cat: "일회용품·잡화" },
   { id: "p036", name: "밧데리", price: 2500, cat: "일회용품·잡화" },
   { id: "p037", name: "화장지 (1개)", price: 1000, cat: "일회용품·잡화" },
   { id: "p038", name: "물티슈", price: 2000, cat: "일회용품·잡화" },
@@ -845,28 +845,28 @@ const DEFAULT_PRODUCTS = [
   { id: "p049", name: "생수 (1.5L)X6개", price: 7200, cat: "음료·생수" },
   { id: "p050", name: "생수 (500ml)", price: 1000, cat: "음료·생수" },
   { id: "p051", name: "생수 (500ml)X20개", price: 15000, cat: "음료·생수" },
-  { id: "p052", name: "봉봉(캔)", price: 1300, cat: "음료·생수" },
-  { id: "p053", name: "봉봉 (10개 박스)", price: 13000, cat: "음료·생수" },
-  { id: "p054", name: "식혜(캔)", price: 1300, cat: "음료·생수" },
-  { id: "p055", name: "식혜 (10개 박스)", price: 13000, cat: "음료·생수" },
-  { id: "p056", name: "사과(캔)", price: 1300, cat: "음료·생수" },
-  { id: "p057", name: "포도(캔)", price: 1300, cat: "음료·생수" },
-  { id: "p058", name: "오렌지(캔)", price: 1300, cat: "음료·생수" },
-  { id: "p059", name: "사이다(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p052", name: "봉봉(캔)", price: 1500, cat: "음료·생수" },
+  { id: "p053", name: "봉봉 (10개 박스)", price: 15000, cat: "음료·생수" },
+  { id: "p054", name: "식혜(캔)", price: 1500, cat: "음료·생수" },
+  { id: "p055", name: "식혜 (10개 박스)", price: 15000, cat: "음료·생수" },
+  { id: "p056", name: "사과(캔)", price: 1500, cat: "음료·생수" },
+  { id: "p057", name: "포도(캔)", price: 1500, cat: "음료·생수" },
+  { id: "p058", name: "오렌지(캔)", price: 1500, cat: "음료·생수" },
+  { id: "p059", name: "사이다(캔)", price: 1500, cat: "음료·생수" },
   { id: "p060", name: "사이다 (500ml)", price: 2500, cat: "음료·생수" },
   { id: "p061", name: "사이다 (1.5L)", price: 3500, cat: "음료·생수" },
-  { id: "p062", name: "콜라(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p062", name: "콜라(캔)", price: 1500, cat: "음료·생수" },
   { id: "p063", name: "콜라 (500ml)", price: 2500, cat: "음료·생수" },
   { id: "p064", name: "콜라 (1.5L)", price: 3500, cat: "음료·생수" },
-  { id: "p065", name: "포카리(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p065", name: "포카리(캔)", price: 1500, cat: "음료·생수" },
   { id: "p066", name: "포카리스웨트 (500ml)", price: 2500, cat: "음료·생수" },
   { id: "p067", name: "포카리 (1.5L)", price: 3500, cat: "음료·생수" },
   { id: "p068", name: "뽀로로", price: 1500, cat: "음료·생수" },
   { id: "p069", name: "제주감귤 (1.5L)", price: 3500, cat: "음료·생수" },
   { id: "p070", name: "게토레이 (1.5L)", price: 3500, cat: "음료·생수" },
   { id: "p071", name: "레쓰비 (캔)", price: 1000, cat: "커피" },
-  { id: "p072", name: "커피 TOP(캔)", price: 2000, cat: "커피" },
-  { id: "p073", name: "블랙, 아메리카노 (캔)", price: 2000, cat: "커피" },
+  { id: "p072", name: "커피 TOP(캔)", price: 2500, cat: "커피" },
+  { id: "p073", name: "블랙, 아메리카노 (캔)", price: 2500, cat: "커피" },
   { id: "p074", name: "칸타타 아이스 아메리카노 (팩)", price: 1500, cat: "커피" },
   { id: "p075", name: "자유시간", price: 1500, cat: "과자·간식" },
   { id: "p076", name: "가나초콜릿", price: 1500, cat: "과자·간식" },
@@ -875,7 +875,7 @@ const DEFAULT_PRODUCTS = [
   { id: "p079", name: "초코파이", price: 6000, cat: "과자·간식" },
   { id: "p080", name: "양파링", price: 2000, cat: "과자·간식" },
   { id: "p081", name: "짱구", price: 2000, cat: "과자·간식" },
-  { id: "p082", name: "후라보노", price: 1200, cat: "과자·간식" },
+  { id: "p082", name: "후라보노", price: 2000, cat: "과자·간식" },
   { id: "p083", name: "오징어땅콩", price: 2000, cat: "과자·간식" },
   { id: "p084", name: "허니버터칩", price: 2000, cat: "과자·간식" },
   { id: "p085", name: "바나나킥", price: 2000, cat: "과자·간식" },
@@ -884,36 +884,39 @@ const DEFAULT_PRODUCTS = [
   { id: "p088", name: "꿀꽈배기", price: 2000, cat: "과자·간식" },
   { id: "p089", name: "새우깡", price: 1800, cat: "과자·간식" },
   { id: "p090", name: "쌀로별", price: 2000, cat: "과자·간식" },
-  { id: "p091", name: "연양갱", price: 1300, cat: "과자·간식" },
+  { id: "p091", name: "연양갱", price: 1500, cat: "과자·간식" },
   { id: "p092", name: "에너지바", price: 1500, cat: "과자·간식" },
   { id: "p093", name: "핫브레이크", price: 1500, cat: "과자·간식" },
   { id: "p094", name: "신라면 5개 (1묶음)", price: 6000, cat: "라면·기타" },
   { id: "p095", name: "안성탕면 5개 (1묶음)", price: 6000, cat: "라면·기타" },
   { id: "p096", name: "짜파게티 5개 (1묶음)", price: 6000, cat: "라면·기타" },
+  { id: "p130", name: "신라면 (낱개)", price: 1300, cat: "라면·기타" },
+  { id: "p131", name: "안성탕면 (낱개)", price: 1300, cat: "라면·기타" },
+  { id: "p132", name: "짜파게티 (낱개)", price: 1300, cat: "라면·기타" },
   { id: "p097", name: "육개장 사발면", price: 1200, cat: "라면·기타" },
   { id: "p098", name: "신컵 (대)", price: 1500, cat: "라면·기타" },
   { id: "p099", name: "신컵 (소)", price: 1200, cat: "라면·기타" },
-  { id: "p100", name: "천일염 소금,구운 소금,가는 소", price: 3500, cat: "조미료" },
+  { id: "p100", name: "천일염·구운·가는소금", price: 3500, cat: "조미료" },
   { id: "p101", name: "맛소금", price: 2000, cat: "조미료" },
   { id: "p102", name: "올리고당", price: 4500, cat: "조미료" },
   { id: "p103", name: "사과식초", price: 3000, cat: "조미료" },
   { id: "p104", name: "카놀라유", price: 4500, cat: "조미료" },
-  { id: "p105", name: "쌈장", price: 3000, cat: "식품·양념" },
+  { id: "p105", name: "쌈장", price: 3500, cat: "식품·양념" },
   { id: "p106", name: "후추", price: 3000, cat: "식품·양념" },
   { id: "p107", name: "햇반", price: 2000, cat: "식품·양념" },
   { id: "p108", name: "스팸", price: 4000, cat: "식품·양념" },
   { id: "p109", name: "고추장", price: 3500, cat: "식품·양념" },
   { id: "p110", name: "밀가루", price: 4000, cat: "식품·양념" },
   { id: "p111", name: "맥심 모카커피", price: 5000, cat: "식품·양념" },
-  { id: "p112", name: "건오징어 젤판구이", price: 9500, cat: "안주류" },
+  { id: "p112", name: "건오징어 철판구이", price: 9500, cat: "안주류" },
   { id: "p113", name: "대왕발", price: 4000, cat: "안주류" },
-  { id: "p114", name: "핫오징어", price: 5500, cat: "안주류" },
-  { id: "p115", name: "롱오징어", price: 5500, cat: "안주류" },
+  { id: "p114", name: "핫오징어", price: 6000, cat: "안주류" },
+  { id: "p115", name: "통오징어", price: 6000, cat: "안주류" },
   { id: "p116", name: "조미 쥐치포", price: 4000, cat: "안주류" },
   { id: "p117", name: "얼음컵", price: 1500, cat: "얼음컵·아이스크림" },
   { id: "p118", name: "얼음컵 + 커피 세트", price: 2500, cat: "얼음컵·아이스크림" },
   { id: "p119", name: "칵테일 얼음", price: 6000, cat: "얼음컵·아이스크림" },
-  { id: "p120", name: "뻥크보이, 빠삐코 등", price: 1300, cat: "얼음컵·아이스크림" },
+  { id: "p120", name: "탱크보이, 빠삐코 등", price: 1500, cat: "얼음컵·아이스크림" },
   { id: "p121", name: "조스바, 메로나, 돼지바 등", price: 1000, cat: "얼음컵·아이스크림" },
   { id: "p122", name: "브라보콘, 월드콘, 설레임 등", price: 2000, cat: "얼음컵·아이스크림" },
   { id: "p123", name: "팥빙수", price: 2000, cat: "얼음컵·아이스크림" },
@@ -928,7 +931,7 @@ const DEFAULT_PRODUCTS = [
 const K_PROD = "mart_products_v1";
 const K_SALES = "mart_sales_v1";
 const K_CATALOG_VERSION = "mart_catalog_version_v1";
-const CATALOG_VERSION = "2027-01-01-price-sync";
+const CATALOG_VERSION = "2027-01-01-price-sync-v2";
 const CATS = ["전체", "여름용품", "잡화·도구", "일회용품·잡화", "음료·생수", "커피", "과자·간식", "라면·기타", "조미료", "식품·양념", "안주류", "얼음컵·아이스크림", "주류"];
 
 const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
@@ -938,7 +941,7 @@ function markCatalogVersion() {
 }
 function loadProducts() {
   try {
-    // 2027-01-01 가격표 동기화: 기기에 예전 기본 상품(31개)이 저장돼 있으면 새 가격표 카탈로그로 1회 자동 교체.
+    // 2027-01-01 최종 가격표 동기화(v2): 기기에 구버전 카탈로그(31개·129개 등)가 저장돼 있으면 새 132개 카탈로그로 1회 자동 교체.
     // 매출(K_SALES)·KIS 설정·화면 설정 등 다른 저장값은 건드리지 않는다.
     if (localStorage.getItem(K_CATALOG_VERSION) !== CATALOG_VERSION) {
       const fresh = DEFAULT_PRODUCTS.map(p => ({ ...p }));
@@ -1858,11 +1861,11 @@ document.getElementById("btn-add-prod").onclick = () => {
 };
 
 document.getElementById("btn-restore-defaults").onclick = () => {
-  askConfirm("기본 가격표 복원", "현재 목록을 2027-01-01 가격표 129개 상품으로 되돌릴까요? (직접 수정한 상품명·가격도 초기화됩니다.)", () => {
+  askConfirm("기본 가격표 복원", "현재 목록을 2027-01-01 최종 가격표 132개 상품으로 되돌릴까요? (직접 수정한 상품명·가격도 초기화됩니다.)", () => {
     products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
     cart = {}; customCartItems = {};
     saveProducts(); markCatalogVersion(); renderProducts(); renderCart(); renderManage();
-    toast("가격표 129개로 복원됐어요");
+    toast("가격표 132개로 복원됐어요");
   });
 };
 
