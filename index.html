@@ -404,7 +404,7 @@
 <div class="app">
   <header class="topbar">
     <div class="topbar-left">
-      <div class="brand">주록휴게소 마트<span id="brand-sub">시안 · 31개 상품</span></div>
+      <div class="brand">주록휴게소 마트<span id="brand-sub">가격표 · 129개 상품</span></div>
       <div class="tool-group">
         <a class="tool-btn" id="btn-open-web" href="https://zest3907-prog.github.io/mart-kiosk/" style="text-decoration:none;display:inline-flex;align-items:center;">웹 버전</a>
         <button type="button" class="tool-btn" id="btn-update-page">업데이트</button>
@@ -493,11 +493,18 @@
           <input id="add-name" class="field" placeholder="상품명">
           <input id="add-price" class="field" type="number" inputmode="numeric" placeholder="가격 (원)">
           <select id="add-cat" class="field">
-            <option>음료</option>
-            <option>과자·빵</option>
-            <option>라면·즉석</option>
-            <option>신선·생활</option>
-            <option>주류·기타</option>
+            <option>여름용품</option>
+            <option>잡화·도구</option>
+            <option>일회용품·잡화</option>
+            <option>음료·생수</option>
+            <option>커피</option>
+            <option>과자·간식</option>
+            <option>라면·기타</option>
+            <option>조미료</option>
+            <option>식품·양념</option>
+            <option>안주류</option>
+            <option>얼음컵·아이스크림</option>
+            <option>주류</option>
           </select>
           <button class="btn-primary" id="btn-add-prod">상품 추가</button>
         </div>
@@ -506,7 +513,7 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
           <h3 style="margin:0;">등록 상품 (<span id="manage-count">0</span>개)</h3>
-          <button class="btn-ghost" id="btn-restore-defaults">기본 31개 복원</button>
+          <button class="btn-ghost" id="btn-restore-defaults">가격표 129개 복원</button>
         </div>
         <div id="manage-list"></div>
       </div>
@@ -787,47 +794,158 @@
 
 <script>
 const DEFAULT_PRODUCTS = [
-  { id: "p01", name: "삼다수 500ml", price: 900, cat: "음료" },
-  { id: "p02", name: "삼다수 2L", price: 1800, cat: "음료" },
-  { id: "p03", name: "코카콜라 캔 355ml", price: 1600, cat: "음료" },
-  { id: "p04", name: "칠성사이다 500ml", price: 1900, cat: "음료" },
-  { id: "p05", name: "포카리스웨트 500ml", price: 2100, cat: "음료" },
-  { id: "p06", name: "바나나맛 우유", price: 1700, cat: "음료" },
-  { id: "p07", name: "서울우유 1L", price: 3200, cat: "신선·생활" },
-  { id: "p08", name: "새우깡", price: 1700, cat: "과자·빵" },
-  { id: "p09", name: "포카칩 오리지널", price: 1800, cat: "과자·빵" },
-  { id: "p10", name: "꼬북칩 콘스프", price: 1800, cat: "과자·빵" },
-  { id: "p11", name: "초코파이 12입", price: 4800, cat: "과자·빵" },
-  { id: "p12", name: "홈런볼 초코", price: 1800, cat: "과자·빵" },
-  { id: "p13", name: "삼립 호빵 단팥", price: 1900, cat: "과자·빵" },
-  { id: "p14", name: "우유 식빵", price: 3500, cat: "과자·빵" },
-  { id: "p15", name: "신라면 멀티 5입", price: 4500, cat: "라면·즉석" },
-  { id: "p16", name: "진라면 매운맛 5입", price: 4200, cat: "라면·즉석" },
-  { id: "p17", name: "불닭볶음면 컵", price: 1800, cat: "라면·즉석" },
-  { id: "p18", name: "육개장 사발면", price: 1200, cat: "라면·즉석" },
-  { id: "p19", name: "햇반 백미 210g", price: 1900, cat: "라면·즉석" },
-  { id: "p20", name: "비비고 사골곰탕", price: 2200, cat: "라면·즉석" },
-  { id: "p21", name: "스팸 클래식 200g", price: 4900, cat: "라면·즉석" },
-  { id: "p22", name: "유정란 10구", price: 4500, cat: "신선·생활" },
-  { id: "p23", name: "국산 콩 두부", price: 2800, cat: "신선·생활" },
-  { id: "p24", name: "대파 1단", price: 2500, cat: "신선·생활" },
-  { id: "p25", name: "양파 망 1kg", price: 3000, cat: "신선·생활" },
-  { id: "p26", name: "각티슈 3입", price: 5900, cat: "신선·생활" },
-  { id: "p27", name: "주방세제 750ml", price: 4200, cat: "신선·생활" },
-  { id: "p28", name: "참이슬 후레쉬", price: 1900, cat: "주류·기타" },
-  { id: "p29", name: "카스 캔 500ml", price: 2900, cat: "주류·기타" },
-  { id: "p30", name: "종량제봉투 20L", price: 750, cat: "주류·기타" },
-  { id: "p31", name: "튜브", price: 3000, cat: "주류·기타" }
+  { id: "p001", name: "물고기 어항", price: 17000, cat: "여름용품" },
+  { id: "p002", name: "개구리 통", price: 9000, cat: "여름용품" },
+  { id: "p003", name: "칼라 돗자리", price: 7000, cat: "여름용품" },
+  { id: "p004", name: "은박 돗자리", price: 6000, cat: "여름용품" },
+  { id: "p005", name: "비행기 튜브", price: 25000, cat: "여름용품" },
+  { id: "p006", name: "튜브 100cm", price: 25000, cat: "여름용품" },
+  { id: "p007", name: "튜브 81cm", price: 22000, cat: "여름용품" },
+  { id: "p008", name: "튜브 75cm", price: 20000, cat: "여름용품" },
+  { id: "p009", name: "튜브 60cm", price: 15000, cat: "여름용품" },
+  { id: "p010", name: "모기향", price: 2000, cat: "여름용품" },
+  { id: "p011", name: "에프킬라", price: 5000, cat: "여름용품" },
+  { id: "p012", name: "모스닥터 썸머쿨액", price: 10000, cat: "여름용품" },
+  { id: "p013", name: "슬리퍼", price: 18000, cat: "여름용품" },
+  { id: "p014", name: "물총", price: 17000, cat: "여름용품" },
+  { id: "p015", name: "쪽대", price: 10000, cat: "여름용품" },
+  { id: "p016", name: "물안경", price: 10000, cat: "여름용품" },
+  { id: "p017", name: "잠자리채", price: 7000, cat: "여름용품" },
+  { id: "p018", name: "모래장난감", price: 10000, cat: "여름용품" },
+  { id: "p019", name: "어항", price: 5000, cat: "잡화·도구" },
+  { id: "p020", name: "떡밥", price: 5000, cat: "잡화·도구" },
+  { id: "p021", name: "다슬기통", price: 7000, cat: "잡화·도구" },
+  { id: "p022", name: "부탄가스", price: 2000, cat: "잡화·도구" },
+  { id: "p023", name: "솥", price: 4000, cat: "잡화·도구" },
+  { id: "p024", name: "아래로타 (번개탄류)", price: 2000, cat: "잡화·도구" },
+  { id: "p025", name: "호일", price: 3500, cat: "잡화·도구" },
+  { id: "p026", name: "젓가락", price: 2000, cat: "잡화·도구" },
+  { id: "p027", name: "숟가락", price: 2000, cat: "잡화·도구" },
+  { id: "p028", name: "칼 (과도)", price: 2500, cat: "잡화·도구" },
+  { id: "p029", name: "집게 (집게)", price: 7000, cat: "잡화·도구" },
+  { id: "p030", name: "가위", price: 7000, cat: "잡화·도구" },
+  { id: "p031", name: "석쇠", price: 4000, cat: "잡화·도구" },
+  { id: "p032", name: "수세미", price: 1500, cat: "잡화·도구" },
+  { id: "p033", name: "트리오", price: 3000, cat: "잡화·도구" },
+  { id: "p034", name: "목장갑", price: 1000, cat: "일회용품·잡화" },
+  { id: "p035", name: "화로", price: 5000, cat: "일회용품·잡화" },
+  { id: "p036", name: "밧데리", price: 2500, cat: "일회용품·잡화" },
+  { id: "p037", name: "화장지 (1개)", price: 1000, cat: "일회용품·잡화" },
+  { id: "p038", name: "물티슈", price: 2000, cat: "일회용품·잡화" },
+  { id: "p039", name: "종이컵", price: 2000, cat: "일회용품·잡화" },
+  { id: "p040", name: "접시", price: 2000, cat: "일회용품·잡화" },
+  { id: "p041", name: "그릇", price: 2000, cat: "일회용품·잡화" },
+  { id: "p042", name: "청그린팩", price: 4000, cat: "일회용품·잡화" },
+  { id: "p043", name: "수건", price: 5000, cat: "일회용품·잡화" },
+  { id: "p044", name: "오이비누", price: 3000, cat: "일회용품·잡화" },
+  { id: "p045", name: "디펜스 (모기기피제)", price: 10000, cat: "일회용품·잡화" },
+  { id: "p046", name: "칫솔", price: 2500, cat: "일회용품·잡화" },
+  { id: "p047", name: "박카스(병)", price: 1000, cat: "음료·생수" },
+  { id: "p048", name: "박카스 (20개 박스)", price: 20000, cat: "음료·생수" },
+  { id: "p049", name: "생수 (1.5L)X6개", price: 7200, cat: "음료·생수" },
+  { id: "p050", name: "생수 (500ml)", price: 1000, cat: "음료·생수" },
+  { id: "p051", name: "생수 (500ml)X20개", price: 15000, cat: "음료·생수" },
+  { id: "p052", name: "봉봉(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p053", name: "봉봉 (10개 박스)", price: 13000, cat: "음료·생수" },
+  { id: "p054", name: "식혜(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p055", name: "식혜 (10개 박스)", price: 13000, cat: "음료·생수" },
+  { id: "p056", name: "사과(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p057", name: "포도(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p058", name: "오렌지(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p059", name: "사이다(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p060", name: "사이다 (500ml)", price: 2500, cat: "음료·생수" },
+  { id: "p061", name: "사이다 (1.5L)", price: 3500, cat: "음료·생수" },
+  { id: "p062", name: "콜라(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p063", name: "콜라 (500ml)", price: 2500, cat: "음료·생수" },
+  { id: "p064", name: "콜라 (1.5L)", price: 3500, cat: "음료·생수" },
+  { id: "p065", name: "포카리(캔)", price: 1300, cat: "음료·생수" },
+  { id: "p066", name: "포카리스웨트 (500ml)", price: 2500, cat: "음료·생수" },
+  { id: "p067", name: "포카리 (1.5L)", price: 3500, cat: "음료·생수" },
+  { id: "p068", name: "뽀로로", price: 1500, cat: "음료·생수" },
+  { id: "p069", name: "제주감귤 (1.5L)", price: 3500, cat: "음료·생수" },
+  { id: "p070", name: "게토레이 (1.5L)", price: 3500, cat: "음료·생수" },
+  { id: "p071", name: "레쓰비 (캔)", price: 1000, cat: "커피" },
+  { id: "p072", name: "커피 TOP(캔)", price: 2000, cat: "커피" },
+  { id: "p073", name: "블랙, 아메리카노 (캔)", price: 2000, cat: "커피" },
+  { id: "p074", name: "칸타타 아이스 아메리카노 (팩)", price: 1500, cat: "커피" },
+  { id: "p075", name: "자유시간", price: 1500, cat: "과자·간식" },
+  { id: "p076", name: "가나초콜릿", price: 1500, cat: "과자·간식" },
+  { id: "p077", name: "자일리톨껌", price: 5500, cat: "과자·간식" },
+  { id: "p078", name: "예감", price: 2000, cat: "과자·간식" },
+  { id: "p079", name: "초코파이", price: 6000, cat: "과자·간식" },
+  { id: "p080", name: "양파링", price: 2000, cat: "과자·간식" },
+  { id: "p081", name: "짱구", price: 2000, cat: "과자·간식" },
+  { id: "p082", name: "후라보노", price: 1200, cat: "과자·간식" },
+  { id: "p083", name: "오징어땅콩", price: 2000, cat: "과자·간식" },
+  { id: "p084", name: "허니버터칩", price: 2000, cat: "과자·간식" },
+  { id: "p085", name: "바나나킥", price: 2000, cat: "과자·간식" },
+  { id: "p086", name: "포카칩", price: 2000, cat: "과자·간식" },
+  { id: "p087", name: "자갈치", price: 2000, cat: "과자·간식" },
+  { id: "p088", name: "꿀꽈배기", price: 2000, cat: "과자·간식" },
+  { id: "p089", name: "새우깡", price: 1800, cat: "과자·간식" },
+  { id: "p090", name: "쌀로별", price: 2000, cat: "과자·간식" },
+  { id: "p091", name: "연양갱", price: 1300, cat: "과자·간식" },
+  { id: "p092", name: "에너지바", price: 1500, cat: "과자·간식" },
+  { id: "p093", name: "핫브레이크", price: 1500, cat: "과자·간식" },
+  { id: "p094", name: "신라면 5개 (1묶음)", price: 6000, cat: "라면·기타" },
+  { id: "p095", name: "안성탕면 5개 (1묶음)", price: 6000, cat: "라면·기타" },
+  { id: "p096", name: "짜파게티 5개 (1묶음)", price: 6000, cat: "라면·기타" },
+  { id: "p097", name: "육개장 사발면", price: 1200, cat: "라면·기타" },
+  { id: "p098", name: "신컵 (대)", price: 1500, cat: "라면·기타" },
+  { id: "p099", name: "신컵 (소)", price: 1200, cat: "라면·기타" },
+  { id: "p100", name: "천일염 소금,구운 소금,가는 소", price: 3500, cat: "조미료" },
+  { id: "p101", name: "맛소금", price: 2000, cat: "조미료" },
+  { id: "p102", name: "올리고당", price: 4500, cat: "조미료" },
+  { id: "p103", name: "사과식초", price: 3000, cat: "조미료" },
+  { id: "p104", name: "카놀라유", price: 4500, cat: "조미료" },
+  { id: "p105", name: "쌈장", price: 3000, cat: "식품·양념" },
+  { id: "p106", name: "후추", price: 3000, cat: "식품·양념" },
+  { id: "p107", name: "햇반", price: 2000, cat: "식품·양념" },
+  { id: "p108", name: "스팸", price: 4000, cat: "식품·양념" },
+  { id: "p109", name: "고추장", price: 3500, cat: "식품·양념" },
+  { id: "p110", name: "밀가루", price: 4000, cat: "식품·양념" },
+  { id: "p111", name: "맥심 모카커피", price: 5000, cat: "식품·양념" },
+  { id: "p112", name: "건오징어 젤판구이", price: 9500, cat: "안주류" },
+  { id: "p113", name: "대왕발", price: 4000, cat: "안주류" },
+  { id: "p114", name: "핫오징어", price: 5500, cat: "안주류" },
+  { id: "p115", name: "롱오징어", price: 5500, cat: "안주류" },
+  { id: "p116", name: "조미 쥐치포", price: 4000, cat: "안주류" },
+  { id: "p117", name: "얼음컵", price: 1500, cat: "얼음컵·아이스크림" },
+  { id: "p118", name: "얼음컵 + 커피 세트", price: 2500, cat: "얼음컵·아이스크림" },
+  { id: "p119", name: "칵테일 얼음", price: 6000, cat: "얼음컵·아이스크림" },
+  { id: "p120", name: "뻥크보이, 빠삐코 등", price: 1300, cat: "얼음컵·아이스크림" },
+  { id: "p121", name: "조스바, 메로나, 돼지바 등", price: 1000, cat: "얼음컵·아이스크림" },
+  { id: "p122", name: "브라보콘, 월드콘, 설레임 등", price: 2000, cat: "얼음컵·아이스크림" },
+  { id: "p123", name: "팥빙수", price: 2000, cat: "얼음컵·아이스크림" },
+  { id: "p124", name: "투게더", price: 9000, cat: "얼음컵·아이스크림" },
+  { id: "p125", name: "소주(병)", price: 2000, cat: "주류" },
+  { id: "p126", name: "맥주(캔)", price: 2000, cat: "주류" },
+  { id: "p127", name: "맥주(병)", price: 2000, cat: "주류" },
+  { id: "p128", name: "맥주(PT)", price: 6000, cat: "주류" },
+  { id: "p129", name: "지평막걸리", price: 2200, cat: "주류" }
 ];
 
 const K_PROD = "mart_products_v1";
 const K_SALES = "mart_sales_v1";
-const CATS = ["전체", "음료", "과자·빵", "라면·즉석", "신선·생활", "주류·기타"];
+const K_CATALOG_VERSION = "mart_catalog_version_v1";
+const CATALOG_VERSION = "2027-01-01-price-sync";
+const CATS = ["전체", "여름용품", "잡화·도구", "일회용품·잡화", "음료·생수", "커피", "과자·간식", "라면·기타", "조미료", "식품·양념", "안주류", "얼음컵·아이스크림", "주류"];
 
 const won = n => Number(n || 0).toLocaleString("ko-KR") + "원";
 
+function markCatalogVersion() {
+  try { localStorage.setItem(K_CATALOG_VERSION, CATALOG_VERSION); } catch (e) {}
+}
 function loadProducts() {
   try {
+    // 2027-01-01 가격표 동기화: 기기에 예전 기본 상품(31개)이 저장돼 있으면 새 가격표 카탈로그로 1회 자동 교체.
+    // 매출(K_SALES)·KIS 설정·화면 설정 등 다른 저장값은 건드리지 않는다.
+    if (localStorage.getItem(K_CATALOG_VERSION) !== CATALOG_VERSION) {
+      const fresh = DEFAULT_PRODUCTS.map(p => ({ ...p }));
+      localStorage.setItem(K_PROD, JSON.stringify(fresh));
+      localStorage.setItem(K_CATALOG_VERSION, CATALOG_VERSION);
+      return fresh;
+    }
     const raw = localStorage.getItem(K_PROD);
     if (raw) {
       const parsed = JSON.parse(raw);
@@ -942,7 +1060,7 @@ function renderCats() {
 
 function updateBrandCount() {
   const el = document.getElementById("brand-sub");
-  if (el) el.textContent = `시안 · ${products.length}개 상품`;
+  if (el) el.textContent = `가격표 · ${products.length}개 상품`;
 }
 
 function renderProducts() {
@@ -1740,11 +1858,11 @@ document.getElementById("btn-add-prod").onclick = () => {
 };
 
 document.getElementById("btn-restore-defaults").onclick = () => {
-  askConfirm("기본 상품 복원", "현재 목록을 기본 31개 예시 상품으로 되돌릴까요?", () => {
+  askConfirm("기본 가격표 복원", "현재 목록을 2027-01-01 가격표 129개 상품으로 되돌릴까요? (직접 수정한 상품명·가격도 초기화됩니다.)", () => {
     products = DEFAULT_PRODUCTS.map(p => ({ ...p }));
     cart = {}; customCartItems = {};
-    saveProducts(); renderProducts(); renderCart(); renderManage();
-    toast("기본 31개로 복원됐어요");
+    saveProducts(); markCatalogVersion(); renderProducts(); renderCart(); renderManage();
+    toast("가격표 129개로 복원됐어요");
   });
 };
 
